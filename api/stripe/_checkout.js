@@ -38,6 +38,17 @@ export function resolveCheckoutPrice({ plan, env = process.env }) {
   return { priceId: ids[plan], pricing: book.id };
 }
 
+/**
+ * Closes checkouts this customer left open, for example in another tab. Each
+ * would otherwise stay payable for a day and add a second subscription. Runs
+ * before the subscriptions are read, so one completed just now is seen there.
+ */
+export async function expireOpenCheckouts({ stripe, customerId }) {
+  if (!customerId) return;
+  const { data } = await stripe.checkout.sessions.list({ customer: customerId, status: 'open', limit: 100 });
+  await Promise.all((data ?? []).map((session) => stripe.checkout.sessions.expire(session.id)));
+}
+
 /** Everything Stripe knows this customer ever subscribed to. */
 export async function listSubscriptions({ stripe, customerId }) {
   if (!customerId) return [];

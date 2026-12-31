@@ -1,5 +1,5 @@
 /* eslint-env node */
-import { listSubscriptions, resolveCheckoutPrice, resolveTrial } from './_checkout.js';
+import { expireOpenCheckouts, listSubscriptions, resolveCheckoutPrice, resolveTrial } from './_checkout.js';
 import { getBaseUrl, getStripe, getSupabaseAdmin, requireAuthedUser, resolveUsableCustomerId, sendError, sendJson } from './_shared.js';
 
 export default async function handler(req, res) {
@@ -27,6 +27,7 @@ export default async function handler(req, res) {
 
     let customerId = await resolveUsableCustomerId({ stripe, storedCustomerId: existingRow?.stripe_customer_id });
 
+    await expireOpenCheckouts({ stripe, customerId });
     const trialDays = resolveTrial({
       plan,
       trialShown: body.trial === true,

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const stripe = {
   customers: { retrieve: vi.fn(), create: vi.fn() },
   subscriptions: { list: vi.fn() },
-  checkout: { sessions: { create: vi.fn() } },
+  checkout: { sessions: { create: vi.fn(), list: vi.fn(), expire: vi.fn() } },
 };
 let row = null;
 
@@ -44,6 +44,8 @@ beforeEach(() => {
   stripe.customers.retrieve.mockImplementation(async (id) => ({ id }));
   stripe.customers.create.mockResolvedValue({ id: 'cus_new' });
   stripe.subscriptions.list.mockResolvedValue({ data: [] });
+  stripe.checkout.sessions.list.mockResolvedValue({ data: [] });
+  stripe.checkout.sessions.expire.mockResolvedValue({});
   stripe.checkout.sessions.create.mockResolvedValue({ url: 'https://checkout.example/x' });
 });
 
@@ -95,6 +97,17 @@ it.each(['active', 'trialing', 'past_due', 'unpaid', 'paused'])(
     expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
   }
 );
+
+it('closes a checkout left open in another tab before reading subscriptions', async () => {
+  row = { stripe_customer_id: 'cus_1', status: 'incomplete' };
+  stripe.checkout.sessions.list.mockResolvedValue({ data: [{ id: 'cs_old' }] });
+  expect((await checkout(annualTrial)).status).toBe(200);
+  expect(stripe.checkout.sessions.list).toHaveBeenCalledWith(expect.objectContaining({ customer: 'cus_1', status: 'open' }));
+  expect(stripe.checkout.sessions.expire).toHaveBeenCalledWith('cs_old');
+  expect(stripe.checkout.sessions.expire.mock.invocationCallOrder[0]).toBeLessThan(
+    stripe.subscriptions.list.mock.invocationCallOrder[0]
+  );
+});
 
 describe('prices', () => {
   it('ignores a price id sent by the browser', async () => {
