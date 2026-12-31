@@ -42,6 +42,8 @@ const PublicLayout = lazy(() => import('./components/public/PublicLayout'));
 const LandingPage = lazy(() => import('./components/public/LandingPage'));
 const PricingPage = lazy(() => import('./components/public/PricingPage'));
 const MethodologyPage = lazy(() => import('./components/public/MethodologyPage'));
+const GuidesIndex = lazy(() => import('./components/public/guides/GuidesIndex'));
+const GuidePage = lazy(() => import('./components/public/guides/GuidePage'));
 const PublicFersCalculator = lazy(() => import('./components/public/PublicFersCalculator'));
 const PublicSrsCalculator = lazy(() => import('./components/public/PublicSrsCalculator'));
 const PublicMilitaryRetirementCalculator = lazy(() => import('./components/public/PublicMilitaryRetirementCalculator'));
@@ -314,6 +316,8 @@ function AuthenticatedApp() {
             <Route path="/legal/privacy" element={<LegalPrivacy />} />
             <Route path="/legal/disclaimer" element={<LegalDisclaimer />} />
             <Route path="/methodology" element={<MethodologyPage />} />
+            <Route path="/guides" element={<GuidesIndex />} />
+            <Route path="/guides/:slug" element={<GuidePage />} />
             <Route path="/admin" element={<AdminPage notFound={<NotFound />} />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
@@ -357,6 +361,8 @@ function AppContent() {
               <Route path="/" element={<LandingPage />} />
               <Route path="/pricing" element={<PricingPage />} />
               <Route path="/methodology" element={<MethodologyPage />} />
+              <Route path="/guides" element={<GuidesIndex />} />
+              <Route path="/guides/:slug" element={<GuidePage />} />
               <Route path="/calculators/fers-pension" element={<PublicFersCalculator />} />
               <Route
                 path="/calculators/special-retirement-supplement"

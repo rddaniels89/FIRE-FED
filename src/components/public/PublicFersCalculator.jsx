@@ -234,6 +234,11 @@ export default function PublicFersCalculator() {
         </div>
       </div>
 
+      <p className="mt-8 text-sm text-slate-600 dark:text-slate-300">
+        Worked examples: <Link to="/guides/retire-at-57-with-29-years" className="underline underline-offset-2 navy-text">29 or 30 years at 57</Link>{' and '}
+        <Link to="/guides/fers-retire-at-61-or-62" className="underline underline-offset-2 navy-text">leaving at 61 or 62</Link>.
+      </p>
+
       <p className="disclaimer max-w-3xl">
         Estimates only, based on the figures you enter. Confirm anything you rely on with your agency HR or
         OPM before making a retirement decision.

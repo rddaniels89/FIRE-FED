@@ -29,7 +29,11 @@ describe('public page metadata', () => {
     const block = app.slice(app.indexOf('<Route element={<PublicLayout />}>'));
     const routes = [...block.matchAll(/<Route\s+path="([^"*]+)"\s+element=\{<(\w+)/g)]
       .filter(([, , component]) => component !== 'Navigate')
-      .map(([, path]) => path);
+      .map(([, path]) => path)
+      // One route serves every guide; guides.test.jsx checks each has its text.
+      .flatMap((path) =>
+        path === '/guides/:slug' ? PUBLIC_PAGES.map((p) => p.path).filter((p) => p.startsWith('/guides/')) : [path]
+      );
     expect(routes.sort()).toEqual(PUBLIC_PAGES.map((p) => p.path).sort());
   });
 

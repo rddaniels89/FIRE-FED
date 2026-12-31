@@ -254,6 +254,10 @@ export default function PublicSrsCalculator() {
         </div>
       </div>
 
+      <p className="mt-8 text-sm text-slate-600 dark:text-slate-300">
+        Worked examples: <Link to="/guides/fers-supplement-earnings-limit-2027" className="underline underline-offset-2 navy-text">working while the supplement is paid</Link>.
+      </p>
+
       <p className="disclaimer max-w-3xl">
         Estimates only. The {new Date().getFullYear()} earnings-test exempt amount used here is {money(EXEMPT)};
         confirm current figures at ssa.gov and your eligibility with your agency HR or OPM.
