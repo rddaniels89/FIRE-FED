@@ -47,6 +47,8 @@ export default defineConfig([
       'eslint.config.js',
       // Reads the workflow and package.json off disk, so it needs node globals.
       'tests/ciWorkflow.test.js',
+      // Reads index.html, vercel.json and App.jsx off disk.
+      'src/lib/seo/__tests__/pages.test.js',
     ],
     languageOptions: {
       globals: globals.node,

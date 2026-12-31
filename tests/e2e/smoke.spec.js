@@ -35,6 +35,28 @@ test.describe('Smoke: core flows', () => {
     await expect(page.locator('canvas').first()).toBeVisible();
   });
 
+  test('public pages name themselves in the tab, and still open when signed in', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: /Try the FERS calculator/ }).click();
+    await expect(page).toHaveTitle(/^FERS Pension Calculator/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      'href',
+      'https://www.firefed.app/calculators/fers-pension',
+    );
+
+    const guestOk = await tryContinueAsGuest(page);
+    test.skip(!guestOk, 'Guest-mode is unavailable; skipping signed-in checks.');
+    for (const [from, to] of [
+      ['/pricing', '/pro-features'],
+      ['/calculators/fers-pension', '/fers-pension'],
+      ['/calculators/special-retirement-supplement', '/fers-pension'],
+    ]) {
+      await page.goto(from);
+      await expect(page).toHaveURL(new RegExp(`${to}$`));
+      await expect(page.getByText('Page not found')).toHaveCount(0);
+    }
+  });
+
   test('FERS monthly pension is whole dollars and break-even age is whole number', async ({ page }) => {
     const guestOk = await tryContinueAsGuest(page);
     test.skip(!guestOk, 'Guest-mode is unavailable; skipping calculator UI checks.');

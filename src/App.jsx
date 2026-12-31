@@ -23,6 +23,7 @@ import Footer from './components/Footer';
 import AppErrorBoundary from './components/AppErrorBoundary';
 import CloudSyncBanner from './components/CloudSyncBanner';
 import { trackPageView } from './lib/telemetry';
+import { applyPageHead } from './lib/seo/pages';
 
 const HomePage = lazy(() => import('./components/HomePage'));
 const TSPForecast = lazy(() => import('./components/TSPForecast'));
@@ -53,6 +54,7 @@ const AssumptionsPage = lazy(() => import('./components/AssumptionsPage'));
 function PageViewTracker() {
   const location = useLocation();
   useEffect(() => {
+    applyPageHead(location.pathname);
     trackPageView(location.pathname);
     // Without this, focus stays on the link that was clicked and the new page
     // is never announced, leaving a keyboard user to tab past the whole nav.
@@ -286,6 +288,11 @@ function AuthenticatedApp() {
             <Route path="/scenarios" element={<ScenariosPage />} />
             <Route path="/scenarios/compare" element={<ScenarioCompare />} />
             <Route path="/pro-features" element={<ProFeatures />} />
+            {/* Public addresses with a signed-in equivalent. Without these, a
+                member who opens one from a search result or a shared link gets a 404. */}
+            <Route path="/pricing" element={<Navigate to="/pro-features" replace />} />
+            <Route path="/calculators/fers-pension" element={<Navigate to="/fers-pension" replace />} />
+            <Route path="/calculators/special-retirement-supplement" element={<Navigate to="/fers-pension" replace />} />
             <Route path="/legal/terms" element={<LegalTerms />} />
             <Route path="/legal/privacy" element={<LegalPrivacy />} />
             <Route path="/legal/disclaimer" element={<LegalDisclaimer />} />
