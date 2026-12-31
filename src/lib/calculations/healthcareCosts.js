@@ -212,8 +212,8 @@ export function calculateIrmaaSurcharge({ magi, filingStatus = 'single', year } 
  * `yearsFromNow` is how far to grow them. Keep `year` fixed across a projection
  * so growth is never applied on top of a later year's already-higher figures.
  *
- * IRMAA thresholds are not indexed here, so a nominal MAGI far in the future
- * will read against today's tiers and overstate the surcharge somewhat.
+ * IRMAA thresholds are not indexed here. A caller projecting forward passes MAGI
+ * in the money of the published tiers, as the timeline does.
  */
 export function projectHealthcareCostForYear({
   age,

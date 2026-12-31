@@ -201,7 +201,9 @@ export function evaluateRetirementPath({
         return { ...base, reason: 'Needs at least 5 years of creditable service.' };
       }
       const unreducedAt = earliestUnreducedDeferredAge({ yearsOfService: years, mra: m });
-      const startAge = Math.max(num(annuityStartAge, unreducedAt ?? 62), m);
+      // The reduced start at MRA needs 10 years; with 5 to 9 the annuity waits for 62.
+      const earliestAge = Math.max(sepAge, years >= 10 ? m : 62);
+      const startAge = Math.max(num(annuityStartAge, unreducedAt ?? 62), earliestAge);
       // Reduced only when claimed BEFORE the age this service length earns
       // unreduced. Claiming at 60 with 20 years is not an early claim.
       const reduced = years >= 10 && unreducedAt !== null && startAge < unreducedAt && startAge >= m;
