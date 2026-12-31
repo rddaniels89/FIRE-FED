@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { trackEvent } from '../../lib/telemetry';
-import { SURVIVOR_ELECTIONS, calculateFersResults } from '../../lib/calculations/fers';
-import { calculateSrs } from '../../lib/calculations/srs';
+import { SURVIVOR_ELECTIONS } from '../../lib/calculations/fers';
+import { calculatePensionFromSeparation } from '../../lib/projection/pensionFromSeparation';
 import HowCalculated from '../HowCalculated';
 
 const money = (n) => `$${Math.round(Number(n) || 0).toLocaleString()}`;
@@ -22,6 +22,7 @@ export default function PublicFersCalculator() {
   const [form, setForm] = useState({
     currentAge: '45',
     retirementAge: '60',
+    separationAge: '',
     yearsOfService: '20',
     monthsOfService: '0',
     high3Salary: '110000',
@@ -44,28 +45,21 @@ export default function PublicFersCalculator() {
     setForm((p) => ({ ...p, [k]: e.target.value }));
   };
 
-  const { fers, srs } = useMemo(() => {
-    const f = calculateFersResults({
+  const { fers, srs } = useMemo(
+    () => calculatePensionFromSeparation({
       yearsOfService: num(form.yearsOfService),
       monthsOfService: num(form.monthsOfService),
       high3Salary: num(form.high3Salary),
       currentAge: num(form.currentAge),
       retirementAge: num(form.retirementAge),
+      separationAge: form.separationAge === '' ? undefined : num(form.separationAge),
       showComparison: false,
-      includeFutureService: true,
       unusedSickLeaveHours: num(form.unusedSickLeaveHours),
       survivorElection: form.survivorElection,
-    });
-
-    return {
-      fers: f,
-      srs: calculateSrs({
-        retirementAge: num(form.retirementAge),
-        creditableYearsOfService: f.service.eligibilityYears,
-        socialSecurityAt62Monthly: num(form.socialSecurityAt62Monthly),
-      }),
-    };
-  }, [form]);
+      socialSecurityAt62Monthly: num(form.socialSecurityAt62Monthly),
+    }),
+    [form]
+  );
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -94,6 +88,14 @@ export default function PublicFersCalculator() {
               <input className="input-field w-full" inputMode="numeric" value={form.monthsOfService} onChange={set('monthsOfService')} id="monthsOfService" />
             </Field>
           </div>
+
+          <Field
+            id="separationAge"
+            label="Age you leave federal service, if earlier (optional)"
+            hint="Leaving years before your pension starts is a deferred or postponed retirement. Service stops when you leave, and there is no supplement."
+          >
+            <input className="input-field w-full" inputMode="numeric" value={form.separationAge} onChange={set('separationAge')} id="separationAge" />
+          </Field>
 
           <Field id="high3Salary" label="High-3 average salary" hint="Average of your highest three consecutive years of basic pay.">
             <input className="input-field w-full" inputMode="decimal" value={form.high3Salary} onChange={set('high3Salary')} id="high3Salary" />
@@ -211,7 +213,7 @@ export default function PublicFersCalculator() {
                   : srs.reason === 'deferred_or_postponed'
                   ? 'Not payable on a deferred or postponed retirement.'
                   : 'Not payable. The supplement requires an immediate, unreduced annuity — your MRA with 30 years, or age 60 with 20. MRA+10 is a reduced annuity and does not qualify.'}
-                {num(form.socialSecurityAt62Monthly) <= 0 &&
+                {srs.reason !== 'deferred_or_postponed' && num(form.socialSecurityAt62Monthly) <= 0 &&
                   ' Add your Social Security estimate above to model it for ages where you would qualify.'}
               </p>
             )}

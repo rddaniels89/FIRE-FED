@@ -59,12 +59,15 @@ function snapshot(timeline) {
   };
 }
 
+const hasUnreducedPension = (x) => x.annuityStartAge !== null && x.ageReductionPercent === 0;
+
+// The card reads "Gains" or "Loses" before each label, so a label names the good thing.
 const THRESHOLDS = [
   { key: 'multiplier', label: '1.1% multiplier', gained: (a, b) => a.multiplier < 0.011 && b.multiplier >= 0.011, lost: (a, b) => a.multiplier >= 0.011 && b.multiplier < 0.011 },
   { key: 'srs', label: 'Special Retirement Supplement', gained: (a, b) => !a.srsEligible && b.srsEligible, lost: (a, b) => a.srsEligible && !b.srsEligible },
   { key: 'fehb', label: 'FEHB in retirement', gained: (a, b) => !a.keepsFehb && b.keepsFehb, lost: (a, b) => a.keepsFehb && !b.keepsFehb },
   { key: 'sick_leave', label: 'Sick leave credit', gained: (a, b) => !a.sickLeaveCredited && b.sickLeaveCredited, lost: (a, b) => a.sickLeaveCredited && !b.sickLeaveCredited },
-  { key: 'age_reduction', label: 'MRA+10 age reduction', gained: (a, b) => a.ageReductionPercent > 0 && b.ageReductionPercent === 0, lost: (a, b) => a.ageReductionPercent === 0 && b.ageReductionPercent > 0 },
+  { key: 'age_reduction', label: 'pension without an age reduction', gained: (a, b) => a.ageReductionPercent > 0 && hasUnreducedPension(b), lost: (a, b) => hasUnreducedPension(a) && b.ageReductionPercent > 0 },
   { key: 'tsp_access', label: 'Penalty-free TSP at separation', gained: (a, b) => a.tspPenaltyFreeAge > a.separationAge && b.tspPenaltyFreeAge <= b.separationAge, lost: (a, b) => a.tspPenaltyFreeAge <= a.separationAge && b.tspPenaltyFreeAge > b.separationAge },
   { key: 'sustainable', label: 'Plan sustainable', gained: (a, b) => !a.isSustainable && b.isSustainable, lost: (a, b) => a.isSustainable && !b.isSustainable },
   { key: 'path', label: 'Retirement path', gained: (a, b) => a.path !== b.path, lost: () => false },

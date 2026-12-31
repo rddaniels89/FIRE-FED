@@ -27,7 +27,7 @@ describe('STATE_TAX_PRESETS', () => {
     }
   });
 
-  it('flags the states still taxing Social Security in 2026', () => {
+  it('flags the states still taxing Social Security in 2027', () => {
     const taxing = STATE_TAX_PRESETS.filter((s) => !s.exemptsSocialSecurity).map((s) => s.code).sort();
     expect(taxing).toEqual(['CO', 'CT', 'MN', 'MT', 'NM', 'RI', 'UT', 'VT']);
   });
@@ -48,11 +48,11 @@ describe('calculateStateIncomeTax', () => {
   });
 
   it('taxes the same pension in North Carolina', () => {
-    // 60,000 x 3.99% = 2,394
+    // 60,000 x 3.49% = 2,094
     const res = calculateStateIncomeTax({ state: 'NC', ordinaryIncome: 60000, federalPensionIncome: 60000 });
     expect(res.exemptFederalPension).toBe(0);
     expect(res.taxableIncome).toBe(60000);
-    expect(res.tax).toBeCloseTo(2394, 6);
+    expect(res.tax).toBeCloseTo(2094, 6);
   });
 
   it('applies a dollar exclusion in Kentucky', () => {
@@ -70,7 +70,7 @@ describe('calculateStateIncomeTax', () => {
   });
 
   it('adds federally taxable Social Security only where the state taxes it', () => {
-    // Montana: (50,000 + 10,000) x 5.5% = 3,300
+    // Montana: (50,000 + 10,000) x 5% = 3,000
     const mt = calculateStateIncomeTax({
       state: 'MT',
       ordinaryIncome: 50000,
@@ -78,9 +78,9 @@ describe('calculateStateIncomeTax', () => {
       taxableSocialSecurityFederal: 10000,
     });
     expect(mt.taxedSocialSecurity).toBe(10000);
-    expect(mt.tax).toBeCloseTo(3300, 6);
+    expect(mt.tax).toBeCloseTo(3000, 6);
 
-    // North Carolina exempts it: 50,000 x 3.99% = 1,995
+    // North Carolina exempts it: 50,000 x 3.49% = 1,745
     const nc = calculateStateIncomeTax({
       state: 'NC',
       ordinaryIncome: 50000,
@@ -88,7 +88,7 @@ describe('calculateStateIncomeTax', () => {
       taxableSocialSecurityFederal: 10000,
     });
     expect(nc.taxedSocialSecurity).toBe(0);
-    expect(nc.tax).toBeCloseTo(1995, 6);
+    expect(nc.tax).toBeCloseTo(1745, 6);
   });
 
   it('taxes long-term capital gains at the flat rate', () => {

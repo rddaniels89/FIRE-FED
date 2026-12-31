@@ -93,8 +93,8 @@ describe('resolution and issues', () => {
   it('fills a VA stream from the rate table when only a rating is given, and labels it', () => {
     const r = resolve([stream({ type: T.VA_DISABILITY, grossAmount: null, amountStatus: AMOUNT_STATUSES.ESTIMATED, vaEstimate: { rating: 70, spouse: true } })]);
     expect(r.streams[0].resolved.included).toBe(true);
-    expect(r.streams[0].resolved.annualGross).toBeCloseTo(1961.45 * 12, 2);
-    expect(r.streams[0].resolved.estimate.monthly).toBe(1961.45);
+    expect(r.streams[0].resolved.annualGross).toBeCloseTo(2032.55 * 12, 2);
+    expect(r.streams[0].resolved.estimate.monthly).toBe(2032.55);
     expect(codesOf(r)).toContain(ISSUE_CODES.MIL_VA_TABLE_ESTIMATE);
   });
 
@@ -201,38 +201,38 @@ describe('property: tax-exempt income never enters a taxable bucket', () => {
   });
 });
 
-describe('VA rate table (effective 1 December 2025)', () => {
+describe('VA rate table (effective 1 December 2026)', () => {
   it('reads the base rates', () => {
-    expect(VA_RATES_EFFECTIVE_DATE).toBe('2025-12-01');
-    expect(estimateVaCompensation({ rating: 10 }).monthly).toBe(180.42);
-    expect(estimateVaCompensation({ rating: 100 }).monthly).toBe(3938.58);
-    expect(estimateVaCompensation({ rating: 100, spouse: true }).monthly).toBe(4158.17);
-    expect(estimateVaCompensation({ rating: 70, spouse: true, parents: 2, childrenUnder18: 1 }).monthly).toBe(2320.45);
-    expect(estimateVaCompensation({ rating: 50, childrenUnder18: 1 }).monthly).toBe(1205.9);
+    expect(VA_RATES_EFFECTIVE_DATE).toBe('2026-12-01');
+    expect(estimateVaCompensation({ rating: 10 }).monthly).toBe(186.92);
+    expect(estimateVaCompensation({ rating: 100 }).monthly).toBe(4080.37);
+    expect(estimateVaCompensation({ rating: 100, spouse: true }).monthly).toBe(4307.87);
+    expect(estimateVaCompensation({ rating: 70, spouse: true, parents: 2, childrenUnder18: 1 }).monthly).toBe(2402.55);
+    expect(estimateVaCompensation({ rating: 50, childrenUnder18: 1 }).monthly).toBe(1249.68);
   });
 
   it('adds further children and spouse aid and attendance at the per-rating amounts', () => {
     // 60%, spouse, three children under 18: base with spouse and 1 child, plus two add-ons.
-    expect(estimateVaCompensation({ rating: 60, spouse: true, childrenUnder18: 3 }).monthly).toBeCloseTo(1663.02 + 2 * 65, 2);
+    expect(estimateVaCompensation({ rating: 60, spouse: true, childrenUnder18: 3 }).monthly).toBeCloseTo(1722.68 + 2 * 67, 2);
     // 100%, spouse with A&A, one child in school.
-    expect(estimateVaCompensation({ rating: 100, spouse: true, childrenInSchool: 1, spouseAidAttendance: true }).monthly).toBeCloseTo(4318.99 + 201.41, 2);
+    expect(estimateVaCompensation({ rating: 100, spouse: true, childrenInSchool: 1, spouseAidAttendance: true }).monthly).toBeCloseTo(4474.47 + 208.66, 2);
     // A school child beyond the one in the base is priced at the school rate.
-    expect(estimateVaCompensation({ rating: 90, childrenUnder18: 1, childrenInSchool: 1 }).monthly).toBeCloseTo(2494.3 + 317, 2);
+    expect(estimateVaCompensation({ rating: 90, childrenUnder18: 1, childrenInSchool: 1 }).monthly).toBeCloseTo(2583.34 + 328, 2);
   });
 
   it('ignores dependents at 10% and 20% and says so, and refuses an invalid rating', () => {
     const r = estimateVaCompensation({ rating: 20, spouse: true, childrenUnder18: 2 });
-    expect(r.monthly).toBe(356.66);
+    expect(r.monthly).toBe(369.5);
     expect(r.dependentsIgnored).toBe(true);
     expect(estimateVaCompensation({ rating: 65 })).toBeNull();
     expect(estimateVaCompensation({ rating: 0 })).toBeNull();
   });
 
   it('reads the DIC table', () => {
-    expect(DIC_RATES.survivingSpouseBasic).toBe(1699.36);
-    expect(estimateDic().monthly).toBe(1699.36);
-    expect(estimateDic({ eightYearProvision: true, childrenUnder18: 1, transitional: true }).monthly).toBeCloseTo(1699.36 + 360.85 + 421 + 359, 2);
+    expect(DIC_RATES.survivingSpouseBasic).toBe(1760.53);
+    expect(estimateDic().monthly).toBe(1760.53);
+    expect(estimateDic({ eightYearProvision: true, childrenUnder18: 1, transitional: true }).monthly).toBeCloseTo(1760.53 + 373.84 + 436.15 + 371, 2);
     // Aid and attendance and housebound are alternatives; A&A wins.
-    expect(estimateDic({ aidAndAttendance: true, housebound: true }).monthly).toBeCloseTo(1699.36 + 421, 2);
+    expect(estimateDic({ aidAndAttendance: true, housebound: true }).monthly).toBeCloseTo(1760.53 + 436.15, 2);
   });
 });

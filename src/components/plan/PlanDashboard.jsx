@@ -172,6 +172,11 @@ export default function PlanDashboard() {
                   {fireDate.yearsFromNow === 0 ? 'this year' : `${fmtYears(fireDate.yearsFromNow)} from now`} via{' '}
                   {fireDate.timeline.plan.pathLabel}
                 </div>
+                <p className="mt-3 text-sm text-slate-700 dark:text-slate-300">
+                  This assumes the same investment return every year. Real markets vary, so a plan can pass here and
+                  still fail in many market histories.{' '}
+                  <a href="#durability" className="underline underline-offset-2 font-medium">See how durable it is</a>
+                </p>
               </>
             ) : (
               <>

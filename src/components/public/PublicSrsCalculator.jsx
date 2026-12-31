@@ -28,6 +28,7 @@ export default function PublicSrsCalculator() {
     annualEarnedIncome: '0',
     isVoluntaryEarlyRetirement: false,
     isDiscontinuedService: false,
+    isDeferredOrPostponed: false,
   });
 
   // The MRA decides when an early-out or involuntary retiree starts being paid,
@@ -59,6 +60,7 @@ export default function PublicSrsCalculator() {
         annualEarnedIncome: num(form.annualEarnedIncome),
         isVoluntaryEarlyRetirement: form.isVoluntaryEarlyRetirement,
         isDiscontinuedService: form.isDiscontinuedService,
+        isDeferredOrPostponed: form.isDeferredOrPostponed,
         mra,
       }),
     [form, mra]
@@ -149,6 +151,21 @@ export default function PublicSrsCalculator() {
               <span className="block text-xs text-slate-500 dark:text-slate-400">
                 An involuntary separation qualifies on its own, and like an early out it waits until your MRA. OPM&rsquo;s
                 own handbook works this case: a retiree separated at 55 years 4 months is not paid until 56 and 2 months.
+              </span>
+            </span>
+          </label>
+
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.isDeferredOrPostponed}
+              onChange={set('isDeferredOrPostponed')}
+              className="mt-1 w-4 h-4"
+            />
+            <span className="text-sm text-slate-700 dark:text-slate-300">
+              I&rsquo;ll leave federal service before my pension starts
+              <span className="block text-xs text-slate-500 dark:text-slate-400">
+                That is a deferred or postponed retirement, and neither pays the supplement.
               </span>
             </span>
           </label>

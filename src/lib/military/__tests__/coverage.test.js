@@ -73,7 +73,7 @@ describe('TAMP and CHCBP durations (cases 45–46)', () => {
     expect(codesFor(spouse37, 'chcbp_spouse')).toContain(ISSUE_CODES.MIL_CHCBP_DURATION);
     // Premium from the table, quarterly figure shown per month, marked as the table year.
     const prem = resolveCoveragePremium(createCoveragePeriod({ source: COVERAGE_SOURCES.CHCBP }));
-    expect(prem.monthly).toBeCloseTo(1893 / 3, 6);
+    expect(prem.monthly).toBeCloseTo(2280 / 3, 6);
     expect(prem.source).toBe('table');
     expect(prem.verified).toBe(TRICARE_COSTS_VERIFIED);
   });
@@ -121,7 +121,7 @@ describe('different coverage per household member (case 47)', () => {
   });
 
   it('the TRICARE table reports its year and verification state', () => {
-    expect(tricareMonthlyPremium({ plan: 'trr', enrollment: 'family' })).toMatchObject({ monthly: 1551.5, year: 2025, verified: false });
+    expect(tricareMonthlyPremium({ plan: 'trr', enrollment: 'family' })).toMatchObject({ monthly: 1697.7, year: 2027, verified: true });
     expect(tricareMonthlyPremium({ plan: 'fehb' })).toBeNull();
   });
 });
