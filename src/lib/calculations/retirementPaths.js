@@ -18,7 +18,9 @@
  * https://www.opm.gov/retirement-center/fers-information/types-of-retirement/
  */
 
-import { DEFAULT_MRA, calculateMra10ReductionPercent } from './fers';
+import { DEFAULT_MRA, calculateMra10ReductionPercent, earliestUnreducedDeferredAge } from './fers';
+
+export { earliestUnreducedDeferredAge };
 
 export const RETIREMENT_PATHS = Object.freeze({
   IMMEDIATE_UNREDUCED: 'immediate_unreduced',
@@ -87,21 +89,6 @@ export function meetsCivilianMinimum({ civilianYearsOfService, yearsOfService })
   const civilian =
     civilianYearsOfService === undefined || civilianYearsOfService === null ? yearsOfService : civilianYearsOfService;
   return num(civilian) >= MINIMUM_CIVILIAN_YEARS;
-}
-
-/**
- * The earliest age a deferred annuity can begin, unreduced where possible.
- *
- * 62 with 5 years, 60 with 20, or MRA with 30. With 10 to 29 years the annuity
- * can start at MRA but is reduced like MRA+10.
- */
-export function earliestUnreducedDeferredAge({ yearsOfService, mra = DEFAULT_MRA }) {
-  const y = num(yearsOfService);
-  const m = num(mra, DEFAULT_MRA);
-  if (y >= 30) return m;
-  if (y >= 20) return 60;
-  if (y >= 5) return 62;
-  return null;
 }
 
 /**

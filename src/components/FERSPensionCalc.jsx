@@ -116,8 +116,9 @@ function FERSPensionCalc() {
     leaveEarly: {
       deferredPension: 0,
       // Placeholder only: replaced by the computed value on the first run.
-      // Left null rather than 57 so a stale render cannot state a wrong age.
-      mra: null,
+      // Left null rather than 60 so a stale render cannot state a wrong age.
+      leaveAge: null,
+      pensionStartAge: null,
       lifetimeDeferred: 0,
       totalLifetimeEarnings: 0,
       breakEvenAge: 0
@@ -405,12 +406,14 @@ function FERSPensionCalc() {
       }
       
       // Leave Early scenario
-      if (age < (numericInputs.currentAge + 20)) {
+      const { leaveAge, pensionStartAge, deferredPension } = results.leaveEarly;
+      if (leaveAge !== null && age < leaveAge) {
         leaveEarlyTotal += numericInputs.high3Salary;
-      } else if (results.leaveEarly.mra != null && age < results.leaveEarly.mra) {
-        leaveEarlyTotal += numericInputs.privateJobSalary;
-      } else {
-        leaveEarlyTotal += results.leaveEarly.deferredPension;
+      } else if (leaveAge !== null) {
+        // The private job lasts the years entered, as in the lifetime total, and
+        // can overlap the pension.
+        if (age < leaveAge + numericInputs.privateJobYears) leaveEarlyTotal += numericInputs.privateJobSalary;
+        if (age >= pensionStartAge) leaveEarlyTotal += deferredPension;
       }
       
       stayFedData.push(stayFedTotal);
@@ -1433,7 +1436,7 @@ function FERSPensionCalc() {
                       <div className="text-2xl font-bold text-gold-600 dark:text-gold-400">
                         ${Math.round(results.leaveEarly.deferredPension).toLocaleString()}
                       </div>
-                      <div className="text-xs text-slate-500 dark:text-slate-400">Deferred Pension (at {results.leaveEarly.mra})</div>
+                      <div className="text-xs text-slate-500 dark:text-slate-400">Annual Pension (from age {results.leaveEarly.pensionStartAge})</div>
                     </div>
                     <div>
                       <div className="text-2xl font-bold text-slate-700 dark:text-slate-300">
