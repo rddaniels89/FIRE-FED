@@ -114,10 +114,10 @@ function LegalPrivacy() {
         <h2>Newsletter</h2>
         <p>
           The newsletter is optional. If you tick the newsletter box when you create an account, we send your email
-          address to Beehiiv, which stores it and sends the emails, along with a note that you signed up through
-          FireFed. We do this only after you confirm your email address. If you leave the box unticked, your email
-          address is not sent to Beehiiv. Your scenarios are never sent to Beehiiv. Beehiiv records whether emails
-          are opened and which links are clicked. You can unsubscribe at any time with the link in any newsletter email.
+          address to Resend, which stores it and sends the emails. We do this only after you confirm your email address.
+          If you leave the box unticked, your email address is not sent to Resend. Your scenarios are never sent to
+          Resend. Resend records whether each email was delivered and whether you unsubscribed. We do not track opens
+          or clicks in these emails. You can unsubscribe at any time with the link in any newsletter email.
         </p>
         <h2>Usage analytics</h2>
         <p>
@@ -153,7 +153,7 @@ function LegalPrivacy() {
         </p>
         <ul>
           <li>Authentication and database hosting (Supabase)</li>
-          <li>Newsletter delivery (Beehiiv), if you opt in</li>
+          <li>Newsletter delivery (Resend), if you opt in</li>
           <li>Usage analytics (PostHog)</li>
           <li>Error monitoring (Sentry), if enabled</li>
           <li>Payment processing and subscription billing (Stripe)</li>
@@ -166,7 +166,7 @@ function LegalPrivacy() {
           We retain scenario data and account information for as long as your account is active or as needed to provide
           the service. Subscription records are retained while a subscription is active and afterwards where required for
           tax and accounting purposes. We retain error monitoring data only as long as necessary for debugging and
-          reliability improvements. Beehiiv keeps your email address until you unsubscribe and ask us to delete it. We keep
+          reliability improvements. Resend keeps your email address until you unsubscribe and ask us to delete it. We keep
           usage analytics only as long as we need it to understand and improve FireFed.
         </p>
         <h2>Deletion and access requests</h2>

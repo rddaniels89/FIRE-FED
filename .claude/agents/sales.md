@@ -15,7 +15,7 @@ path: visitor, calculator, free account, first plan, Pro.
 - `src/components/ProFeatures.jsx` and `src/lib/entitlements.js`: the upgrade
   moment and what is actually gated.
 - `api/stripe/`: checkout and billing portal.
-- `api/beehiiv/`: newsletter signup, only for users who opted in.
+- `api/newsletter/`: newsletter signup, only for users who opted in.
 - The current funnel plan. It is not in this public repository, so ask for it if it
   was not given to you.
 

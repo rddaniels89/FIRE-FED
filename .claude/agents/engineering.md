@@ -15,7 +15,7 @@ wrong number is the worst bug you can ship.
   predates parts of the code, so where they differ, follow the code and say so.
 - `src/lib/projection/`: the single timeline engine. Everything else reads from it.
 - `src/lib/calculations/`, `src/lib/taxes/`, `src/lib/military/`: the rules.
-- `api/`: server functions for Stripe and Beehiiv.
+- `api/`: server functions for Stripe and the newsletter (Resend).
 
 ## How you work
 

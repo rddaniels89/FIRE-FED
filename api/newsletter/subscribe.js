@@ -1,15 +1,15 @@
 /* eslint-env node */
 import { requireAuthedUser, sendError, sendJson } from '../stripe/_shared.js';
 import {
-  BeehiivError,
-  createSubscriber,
-  enrollInAutomation,
-  findSubscriberByEmail,
-  getBeehiivConfig,
+  NewsletterProviderError,
+  createContact,
+  findContactByEmail,
+  getNewsletterConfig,
+  sendSubscribedEvent,
 } from './_client.js';
 
 /**
- * POST /api/beehiiv/subscribe
+ * POST /api/newsletter/subscribe
  *
  * Subscribes the calling user to the FireFed newsletter, if and only if they
  * consented at signup.
@@ -17,22 +17,23 @@ import {
  * Nothing about the request body is trusted. The email comes from the
  * Supabase user the bearer token resolves to, the consent flag comes from the
  * metadata persisted on that user at signup, and a caller who has not opted in
- * gets a 403 with no side effects. The Beehiiv key never leaves this process.
+ * gets a 403 with no side effects. The Resend key never leaves this process.
  *
- * Idempotent: a repeat call finds the existing subscriber and Beehiiv declines
- * the duplicate enrolment, which is reported as `already_enrolled`.
+ * Safe to repeat: an existing contact is not created again, and the welcome
+ * event carries an idempotency key. Someone who has unsubscribed stays
+ * unsubscribed, because their later choice outranks the box they once ticked.
  */
 
 export const STATUS = Object.freeze({
   SUBSCRIBED: 'subscribed',
-  EXISTING_ENROLLED: 'existing_subscriber_enrolled',
-  ALREADY_ENROLLED: 'already_enrolled',
+  EXISTING_SUBSCRIBED: 'existing_subscriber',
+  UNSUBSCRIBED: 'unsubscribed',
   NOT_OPTED_IN: 'not_opted_in',
   EMAIL_NOT_CONFIRMED: 'email_not_confirmed',
   PROVIDER_UNAVAILABLE: 'provider_unavailable',
 });
 
-const defaultLog = (entry) => console.error('[beehiiv]', entry);
+const defaultLog = (entry) => console.error('[newsletter]', entry);
 
 /**
  * The whole decision, given an already-authenticated user.
@@ -53,25 +54,24 @@ export async function subscribeAuthenticatedUser({ user, config, fetchImpl = fet
   }
 
   try {
-    const existing = await findSubscriberByEmail({ email, config, fetchImpl });
-
-    if (!existing) {
-      await createSubscriber({ email, config, fetchImpl });
-      return { httpStatus: 200, body: { ok: true, status: STATUS.SUBSCRIBED } };
+    const existing = await findContactByEmail({ email, config, fetchImpl });
+    if (existing?.unsubscribed === true) {
+      return { httpStatus: 200, body: { ok: true, status: STATUS.UNSUBSCRIBED } };
     }
 
-    const result = await enrollInAutomation({ email, config, fetchImpl });
+    if (!existing) await createContact({ email, config, fetchImpl });
+    // Sent for an existing contact too: if an earlier attempt added the contact
+    // but failed here, the retry is what delivers the welcome email.
+    await sendSubscribedEvent({ email, userId: user.id, config, fetchImpl });
+
     return {
       httpStatus: 200,
-      body: {
-        ok: true,
-        status: result.alreadyEnrolled ? STATUS.ALREADY_ENROLLED : STATUS.EXISTING_ENROLLED,
-      },
+      body: { ok: true, status: existing ? STATUS.EXISTING_SUBSCRIBED : STATUS.SUBSCRIBED },
     };
   } catch (error) {
-    // Status and Beehiiv's message are useful; the key is never part of either.
-    if (error instanceof BeehiivError) {
-      log({ step: error.step, status: error.status, message: error.beehiivMessage, userId: user?.id ?? null });
+    // Status and Resend's message are useful; the key is never part of either.
+    if (error instanceof NewsletterProviderError) {
+      log({ step: error.step, status: error.status, message: error.providerMessage, userId: user?.id ?? null });
       return { httpStatus: 502, body: { ok: false, status: STATUS.PROVIDER_UNAVAILABLE } };
     }
     throw error;
@@ -86,7 +86,7 @@ export default async function handler(req, res) {
 
   try {
     const { user } = await requireAuthedUser(req);
-    const config = getBeehiivConfig();
+    const config = getNewsletterConfig();
     const { httpStatus, body } = await subscribeAuthenticatedUser({ user, config });
     return sendJson(res, httpStatus, body);
   } catch (error) {

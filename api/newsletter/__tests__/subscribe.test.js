@@ -1,15 +1,11 @@
 /* eslint-env node */
 import { describe, expect, it } from 'vitest';
 import handler, { STATUS, subscribeAuthenticatedUser } from '../subscribe.js';
-import { getBeehiivConfig } from '../_client.js';
+import { getNewsletterConfig } from '../_client.js';
 
-const API_KEY = 'bh_secret_key_DO_NOT_LEAK';
+const API_KEY = 're_secret_key_DO_NOT_LEAK';
 
-const config = {
-  apiKey: API_KEY,
-  publicationId: 'pub_123',
-  automationId: 'aut_welcome',
-};
+const config = { apiKey: API_KEY };
 
 const optedInUser = {
   id: 'user-1',
@@ -81,105 +77,78 @@ describe('gating before any network call', () => {
 });
 
 describe('a new subscriber', () => {
-  it('looks up, then creates with welcome email and double opt-in off', async () => {
+  it('looks up, creates the contact, then starts the welcome automation', async () => {
     const { impl, calls } = fakeFetch([
-      { status: 404, body: { message: 'Not found' } },
-      { status: 201, body: { data: { id: 'sub_new', email: 'fed.employee@example.gov' } } },
+      { status: 404, body: { message: 'Contact not found' } },
+      { status: 201, body: { object: 'contact', id: 'c_new' } },
+      { status: 202, body: { object: 'event', event: 'newsletter.subscribed' } },
     ]);
     const r = await subscribeAuthenticatedUser({ user: optedInUser, config, fetchImpl: impl });
 
     expect(r).toEqual({ httpStatus: 200, body: { ok: true, status: STATUS.SUBSCRIBED } });
-    expect(calls).toHaveLength(2);
-
-    expect(calls[0].method).toBe('GET');
-    expect(calls[0].url).toBe(
-      'https://api.beehiiv.com/v2/publications/pub_123/subscriptions/by_email/fed.employee%40example.gov'
-    );
-
-    expect(calls[1].method).toBe('POST');
-    expect(calls[1].url).toBe('https://api.beehiiv.com/v2/publications/pub_123/subscriptions');
-    expect(calls[1].body).toEqual({
-      email: 'fed.employee@example.gov',
-      send_welcome_email: false,
-      double_opt_override: 'off',
-      automation_ids: ['aut_welcome'],
-      utm_source: 'firefed',
-      utm_medium: 'product',
-      utm_campaign: 'account_signup',
-    });
-  });
-
-  // The browser has no say in which address gets subscribed.
-  it('uses the authenticated email, normalised, and nothing from a request body', async () => {
-    const { impl, calls } = fakeFetch([{ status: 404 }, { status: 201, body: { data: {} } }]);
-    await subscribeAuthenticatedUser({ user: optedInUser, config, fetchImpl: impl });
-    expect(calls[1].body.email).toBe('fed.employee@example.gov');
+    expect(calls.map((c) => [c.method, c.url])).toEqual([
+      ['GET', 'https://api.resend.com/contacts/fed.employee%40example.gov'],
+      ['POST', 'https://api.resend.com/contacts'],
+      ['POST', 'https://api.resend.com/events/send'],
+    ]);
+    // The authenticated email, normalised, and nothing else about the user.
+    expect(calls[1].body).toEqual({ email: 'fed.employee@example.gov', unsubscribed: false });
+    expect(calls[2].body).toEqual({ event: 'newsletter.subscribed', email: 'fed.employee@example.gov' });
+    expect(calls[2].headers['Idempotency-Key']).toBe('newsletter-subscribed-user-1');
   });
 });
 
-describe('an existing subscriber', () => {
-  it('is enrolled in the automation rather than created again', async () => {
+describe('an existing contact', () => {
+  it('is not created again, but still gets the welcome event', async () => {
     const { impl, calls } = fakeFetch([
-      { status: 200, body: { data: { id: 'sub_existing', status: 'active' } } },
-      { status: 201, body: { data: { id: 'journey_1' } } },
+      { status: 200, body: { id: 'c_1', unsubscribed: false } },
+      { status: 202, body: {} },
     ]);
     const r = await subscribeAuthenticatedUser({ user: optedInUser, config, fetchImpl: impl });
 
-    expect(r.body).toEqual({ ok: true, status: STATUS.EXISTING_ENROLLED });
+    expect(r).toEqual({ httpStatus: 200, body: { ok: true, status: STATUS.EXISTING_SUBSCRIBED } });
     expect(calls).toHaveLength(2);
-    expect(calls[1].url).toBe(
-      'https://api.beehiiv.com/v2/publications/pub_123/automations/aut_welcome/journeys'
-    );
-    expect(calls[1].body).toEqual({ email: 'fed.employee@example.gov' });
-    // Never a second create.
-    expect(calls.some((c) => c.url.endsWith('/subscriptions') && c.method === 'POST')).toBe(false);
+    expect(calls[1].url).toBe('https://api.resend.com/events/send');
   });
 
-  it('reports already_enrolled when Beehiiv declines the duplicate journey', async () => {
-    const { impl } = fakeFetch([
-      { status: 200, body: { data: { id: 'sub_existing' } } },
-      { status: 400, body: { message: 'Subscription is already in this automation journey' } },
-    ]);
+  it('who unsubscribed is left alone', async () => {
+    const { impl, calls } = fakeFetch([{ status: 200, body: { id: 'c_1', unsubscribed: true } }]);
     const r = await subscribeAuthenticatedUser({ user: optedInUser, config, fetchImpl: impl });
-    expect(r).toEqual({ httpStatus: 200, body: { ok: true, status: STATUS.ALREADY_ENROLLED } });
-  });
 
-  it('treats a 409 the same way', async () => {
-    const { impl } = fakeFetch([{ status: 200, body: { data: {} } }, { status: 409, body: {} }]);
-    const r = await subscribeAuthenticatedUser({ user: optedInUser, config, fetchImpl: impl });
-    expect(r.body.status).toBe(STATUS.ALREADY_ENROLLED);
+    expect(r).toEqual({ httpStatus: 200, body: { ok: true, status: STATUS.UNSUBSCRIBED } });
+    expect(calls).toHaveLength(1);
   });
 });
 
-describe('idempotency', () => {
-  it('creates once across two calls and never errors on the second', async () => {
+describe('a retry after the welcome event failed', () => {
+  it('reports the failure, then finishes without a second create', async () => {
     const { impl, calls } = fakeFetch([
-      // first call: new
       { status: 404 },
-      { status: 201, body: { data: { id: 'sub_1' } } },
-      // second call: exists, already in journey
-      { status: 200, body: { data: { id: 'sub_1' } } },
-      { status: 400, body: { message: 'already in journey' } },
+      { status: 201, body: { id: 'c_1' } },
+      { status: 500, body: { message: 'boom' } },
+      { status: 200, body: { id: 'c_1', unsubscribed: false } },
+      { status: 202, body: {} },
     ]);
-    const first = await subscribeAuthenticatedUser({ user: optedInUser, config, fetchImpl: impl });
-    const second = await subscribeAuthenticatedUser({ user: optedInUser, config, fetchImpl: impl });
+    const { log, entries } = captureLog();
+    const first = await subscribeAuthenticatedUser({ user: optedInUser, config, fetchImpl: impl, log });
+    const second = await subscribeAuthenticatedUser({ user: optedInUser, config, fetchImpl: impl, log });
 
-    expect(first.body.status).toBe(STATUS.SUBSCRIBED);
-    expect(second.body.status).toBe(STATUS.ALREADY_ENROLLED);
-    const creates = calls.filter((c) => c.method === 'POST' && c.url.endsWith('/subscriptions'));
-    expect(creates).toHaveLength(1);
+    expect(first.httpStatus).toBe(502);
+    expect(entries[0]).toMatchObject({ step: 'welcome', status: 500 });
+    expect(second.body.status).toBe(STATUS.EXISTING_SUBSCRIBED);
+    expect(calls.filter((c) => c.method === 'POST' && c.url.endsWith('/contacts'))).toHaveLength(1);
   });
 });
 
 describe('provider failure', () => {
   it('returns 502 with a plain status and logs the step, status and message', async () => {
-    const { impl } = fakeFetch([{ status: 503, body: { message: 'Beehiiv is down' } }]);
+    const { impl } = fakeFetch([{ status: 503, body: { message: 'Resend is down' } }]);
     const { log, entries } = captureLog();
     const r = await subscribeAuthenticatedUser({ user: optedInUser, config, fetchImpl: impl, log });
 
     expect(r).toEqual({ httpStatus: 502, body: { ok: false, status: STATUS.PROVIDER_UNAVAILABLE } });
     expect(entries).toHaveLength(1);
-    expect(entries[0]).toMatchObject({ step: 'lookup', status: 503, message: 'Beehiiv is down', userId: 'user-1' });
+    expect(entries[0]).toMatchObject({ step: 'lookup', status: 503, message: 'Resend is down', userId: 'user-1' });
   });
 
   it('never puts the API key in a log entry or the response', async () => {
@@ -191,7 +160,7 @@ describe('provider failure', () => {
   });
 
   it('propagates a create failure the same way', async () => {
-    const { impl } = fakeFetch([{ status: 404 }, { status: 422, body: { errors: [{ message: 'invalid email' }] } }]);
+    const { impl } = fakeFetch([{ status: 404 }, { status: 422, body: { message: 'invalid email' } }]);
     const { log, entries } = captureLog();
     const r = await subscribeAuthenticatedUser({ user: optedInUser, config, fetchImpl: impl, log });
     expect(r.httpStatus).toBe(502);
@@ -201,20 +170,20 @@ describe('provider failure', () => {
 
 describe('the key only ever travels as a bearer header', () => {
   it('sets Authorization on every request', async () => {
-    const { impl, calls } = fakeFetch([{ status: 404 }, { status: 201, body: { data: {} } }]);
+    const { impl, calls } = fakeFetch([{ status: 404 }, { status: 201 }, { status: 202 }]);
     await subscribeAuthenticatedUser({ user: optedInUser, config, fetchImpl: impl });
+    expect(calls).toHaveLength(3);
     for (const c of calls) expect(c.headers.Authorization).toBe(`Bearer ${API_KEY}`);
   });
 });
 
 describe('configuration', () => {
-  it('reads the three settings', () => {
-    const c = getBeehiivConfig({ BEEHIIV_API_KEY: 'k', BEEHIIV_PUBLICATION_ID: 'p', BEEHIIV_AUTOMATION_ID: 'a' });
-    expect(c).toEqual({ apiKey: 'k', publicationId: 'p', automationId: 'a' });
+  it('reads the API key', () => {
+    expect(getNewsletterConfig({ RESEND_API_KEY: 'k' })).toEqual({ apiKey: 'k' });
   });
 
-  it('fails loudly when a setting is missing', () => {
-    expect(() => getBeehiivConfig({ BEEHIIV_API_KEY: 'k' })).toThrow(/BEEHIIV_PUBLICATION_ID/);
+  it('fails loudly when it is missing', () => {
+    expect(() => getNewsletterConfig({})).toThrow(/RESEND_API_KEY/);
   });
 });
 
@@ -233,7 +202,7 @@ describe('the HTTP handler', () => {
     expect(res.headers.Allow).toBe('POST');
   });
 
-  it('rejects a request with no bearer token before touching Beehiiv', async () => {
+  it('rejects a request with no bearer token before touching Resend', async () => {
     const res = fakeRes();
     await handler({ method: 'POST', headers: {} }, res);
     expect(res.statusCode).toBe(401);
