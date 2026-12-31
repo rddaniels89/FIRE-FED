@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { trackEvent } from '../../lib/telemetry';
+import { PRO_PRICING } from '../../lib/currentPricing';
+import { formatPrice } from '../../lib/pricing';
 
 const MODELS = [
   {
@@ -72,8 +74,8 @@ export default function LandingPage() {
           </div>
 
           <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
-            Free to use. Pro is <strong className="text-slate-700 dark:text-slate-200">$9.99/month</strong> or
-            $99/year. No card needed to start.
+            Free to use. Pro is <strong className="text-slate-700 dark:text-slate-200">{formatPrice(PRO_PRICING.monthly)}/month</strong> or
+            {formatPrice(PRO_PRICING.annual)}/year. No card needed to start.
           </p>
         </div>
       </section>

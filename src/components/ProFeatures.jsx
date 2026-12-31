@@ -5,6 +5,8 @@ import { supabase, isSupabaseAvailable } from '../supabaseClient';
 import { useAuth } from '../contexts/AuthContext';
 import { FEATURES, FEATURE_LABELS } from '../lib/entitlements';
 import { trackEvent } from '../lib/telemetry';
+import { PRO_PRICING } from '../lib/currentPricing';
+import { TRIAL_DAYS, annualSavingsPercent, formatPrice, hasSubscribedBefore, trialChargeDate } from '../lib/pricing';
 
 // The tone is carried alongside the text rather than inferred from a leading
 // glyph, so the copy can stay plain without the styling drifting from it.
@@ -39,19 +41,26 @@ const FEATURE_NOTES = Object.freeze({
 
 const PRO_FEATURE_KEYS = Object.values(FEATURES);
 
-const PRO_MONTHLY_PRICE_ID = import.meta.env.VITE_STRIPE_PRICE_PRO_MONTHLY || '';
-const PRO_ANNUAL_PRICE_ID = import.meta.env.VITE_STRIPE_PRICE_PRO_ANNUAL || '';
+const MONTHLY_PRICE = formatPrice(PRO_PRICING.monthly);
+const ANNUAL_PRICE = formatPrice(PRO_PRICING.annual);
+
+const longDate = (value) =>
+  new Date(value).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
 const ProFeatures = () => {
   const { user, isAuthenticated, isProUser, subscription, subscriptionLoading, refreshSubscription } = useAuth();
   const location = useLocation();
   const [isBillingAction, setIsBillingAction] = useState(false);
   const [message, setMessage] = useState(null);
+  // Set when the server reports a used trial that our own record did not show.
+  const [trialRefused, setTrialRefused] = useState(false);
 
   const subscriptionStatus = (subscription?.status || '').toString().toLowerCase();
   const isSubscriptionActive = subscriptionStatus === 'active' || subscriptionStatus === 'trialing';
   const isSubscriptionPastDue = subscriptionStatus === 'past_due' || subscriptionStatus === 'unpaid';
   const isSubscriptionCanceled = subscriptionStatus === 'canceled' || subscriptionStatus === 'incomplete_expired';
+  const isTrialing = subscriptionStatus === 'trialing';
+  const trialAvailable = !trialRefused && !hasSubscribedBefore(subscription);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -59,7 +68,7 @@ const ProFeatures = () => {
     if (!checkout) return;
 
     if (checkout === 'success') {
-      setMessage({ tone: 'success', text: 'Payment complete. Your Pro access should unlock shortly.' });
+      setMessage({ tone: 'success', text: 'Checkout complete. Your Pro access should unlock shortly.' });
       trackEvent('pro_checkout_return', { status: 'success' });
       // Must carry the user id: refreshSubscription treats a missing one as
       // "no user" and clears the subscription, which would blank out the Pro
@@ -104,24 +113,25 @@ const ProFeatures = () => {
         return;
       }
 
-      const priceId = plan === 'annual' ? PRO_ANNUAL_PRICE_ID : PRO_MONTHLY_PRICE_ID;
+      const trial = plan === 'annual' && trialAvailable;
       const resp = await fetch('/api/stripe/create-checkout-session', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${accessToken}`,
         },
-        body: JSON.stringify({
-          plan,
-          priceId: priceId || undefined,
-        }),
+        // What this page showed. The server refuses rather than charge
+        // anything different.
+        body: JSON.stringify({ plan, trial, pricing: PRO_PRICING.id }),
       });
 
       const json = await resp.json().catch(() => ({}));
+      if (json?.code === 'trial_used') setTrialRefused(true);
+      if (json?.code === 'already_subscribed') refreshSubscription?.(user?.id);
       if (!resp.ok) throw new Error(json?.error || 'Failed to start checkout');
       if (!json?.url) throw new Error('Missing checkout URL');
 
-      trackEvent('pro_checkout_started', { plan });
+      trackEvent('pro_checkout_started', { plan, kind: trial ? 'trial' : 'paid' });
       window.location.assign(json.url);
     } catch (err) {
       console.error(err);
@@ -267,7 +277,10 @@ const ProFeatures = () => {
               </p>
               {isSubscriptionPastDue && (
                 <p className="mt-3 text-sm text-amber-700 dark:text-amber-300">
-                  Your subscription is past due. Manage billing to restore Pro access.
+                  Your last payment did not go through. Update your card to restore Pro access.{' '}
+                  <button type="button" onClick={openBillingPortal} disabled={isBillingAction} className="underline underline-offset-2 font-medium">
+                    Manage subscription
+                  </button>
                 </p>
               )}
               {isSubscriptionCanceled && (
@@ -286,7 +299,16 @@ const ProFeatures = () => {
                   </div>
                   {subscription?.current_period_end && (
                     <div className="text-sm text-slate-700 dark:text-slate-200 mt-1">
-                      Renews/ends: <span className="font-medium">{new Date(subscription.current_period_end).toLocaleDateString()}</span>
+                      {isTrialing && subscription.cancel_at_period_end ? (
+                        <>Your trial ends on {longDate(subscription.current_period_end)}. Your card will not be charged.</>
+                      ) : isTrialing ? (
+                        <>
+                          Your trial ends on {longDate(subscription.current_period_end)}, and your card is charged for
+                          the first year that day. To pay nothing, cancel before then with Manage subscription.
+                        </>
+                      ) : (
+                        <>Renews/ends: <span className="font-medium">{longDate(subscription.current_period_end)}</span></>
+                      )}
                     </div>
                   )}
                 </div>
@@ -315,8 +337,8 @@ const ProFeatures = () => {
               <div className="grid md:grid-cols-2 gap-6">
                 <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-6">
                   <div className="text-lg font-semibold text-slate-900 dark:text-white">Monthly</div>
-                  <div className="text-3xl font-bold text-slate-900 dark:text-white mt-2">$9.99</div>
-                  <div className="text-sm text-slate-600 dark:text-slate-400">per month</div>
+                  <div className="text-3xl font-bold text-slate-900 dark:text-white mt-2">{MONTHLY_PRICE}</div>
+                  <div className="text-sm text-slate-600 dark:text-slate-400">per month, billed today</div>
                   <ul className="mt-4 space-y-2 text-sm text-slate-700 dark:text-slate-200">
                     {PRO_FEATURE_KEYS.map((key) => (
                       <li key={key} className="flex items-start gap-2">
@@ -341,10 +363,12 @@ const ProFeatures = () => {
                       Best value
                     </span>
                   </div>
-                  <div className="text-3xl font-bold text-slate-900 dark:text-white mt-2">$99</div>
-                  <div className="text-sm text-slate-600 dark:text-slate-400">per year</div>
+                  <div className="text-3xl font-bold text-slate-900 dark:text-white mt-2">{ANNUAL_PRICE}</div>
+                  <div className="text-sm text-slate-600 dark:text-slate-400">
+                    {trialAvailable ? `per year, after a ${TRIAL_DAYS}-day free trial` : 'per year, billed today'}
+                  </div>
                   <ul className="mt-4 space-y-2 text-sm text-slate-700 dark:text-slate-200">
-                    {['Everything in Monthly', 'Save 17% against monthly', 'Early access to new tools'].map((item) => (
+                    {['Everything in Monthly', `Save ${annualSavingsPercent(PRO_PRICING)}% against monthly`, 'Early access to new tools'].map((item) => (
                       <li key={item} className="flex items-start gap-2">
                         <Check className="h-4 w-4 mt-0.5 shrink-0 text-green-600 dark:text-green-400" aria-hidden="true" />
                         <span>{item}</span>
@@ -356,8 +380,15 @@ const ProFeatures = () => {
                     disabled={isBillingAction || subscriptionLoading}
                     className="btn-primary w-full mt-6 disabled:opacity-50"
                   >
-                    {isBillingAction ? 'Redirecting…' : 'Upgrade annually'}
+                    {isBillingAction ? 'Redirecting…' : trialAvailable ? `Start ${TRIAL_DAYS}-day free trial` : 'Upgrade annually'}
                   </button>
+                  {trialAvailable && (
+                    <p className="mt-3 text-sm text-slate-700 dark:text-slate-200">
+                      $0 today. If you start now, your card is charged {ANNUAL_PRICE} on {longDate(trialChargeDate())},
+                      then every year until you cancel. To pay nothing, cancel before that date with Manage subscription
+                      on this page.
+                    </p>
+                  )}
                 </div>
               </div>
             )}
@@ -387,8 +418,12 @@ const ProFeatures = () => {
               <div className="text-gray-600 dark:text-gray-300">New tools reach Pro first</div>
             </div>
             <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
-              <div className="font-medium text-gray-900 dark:text-white">Launch pricing</div>
-              <div className="text-gray-600 dark:text-gray-300">Current rates are held while in launch</div>
+              <div className="font-medium text-gray-900 dark:text-white">
+                {PRO_PRICING.id === 'launch' ? 'Launch pricing' : 'Cancel online'}
+              </div>
+              <div className="text-gray-600 dark:text-gray-300">
+                {PRO_PRICING.id === 'launch' ? 'Current rates are held while in launch' : 'With Manage subscription on this page'}
+              </div>
             </div>
             <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
               <div className="font-medium text-gray-900 dark:text-white">Shape what ships</div>

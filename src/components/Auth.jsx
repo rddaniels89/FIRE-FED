@@ -5,6 +5,8 @@ import { supabase, isSupabaseAvailable } from '../supabaseClient'
 import AnimatedFlame from './AnimatedFlame'
 import { useAuth } from '../contexts/AuthContext'
 import { trackEvent } from '../lib/telemetry'
+import { PRO_PRICING } from '../lib/currentPricing'
+import { formatPrice } from '../lib/pricing'
 import { NEWSLETTER_CONSENT_LABEL, buildNewsletterConsentMetadata } from '../lib/auth/newsletterConsent'
 
 const allowGuestPreview = import.meta.env.VITE_ALLOW_GUEST_PREVIEW === 'true'
@@ -122,7 +124,7 @@ const Auth = ({ onAuthSuccess }) => {
               {[
                 'Save and revisit up to three retirement scenarios',
                 'FERS pension, TSP projection, and the gap to age 62',
-                'Free forever — Pro is $9.99/month if you want more',
+                `Free forever — Pro is ${formatPrice(PRO_PRICING.monthly)}/month if you want more`,
               ].map((benefit) => (
                 <li key={benefit} className="flex items-start gap-2">
                   <Check className="h-4 w-4 mt-0.5 shrink-0 text-green-600 dark:text-green-400" strokeWidth={1.75} aria-hidden="true" />

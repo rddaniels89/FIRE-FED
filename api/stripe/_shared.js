@@ -66,7 +66,9 @@ export function sendJson(res, status, payload) {
 export function sendError(res, error) {
   const status = Number(error?.statusCode || 500);
   const message = status >= 500 ? 'Internal error' : (error?.message || 'Request failed');
-  sendJson(res, status, { error: message });
+  // Lets the page react to a refusal without matching on its wording.
+  const code = status < 500 && typeof error?.code === 'string' ? { code: error.code } : {};
+  sendJson(res, status, { error: message, ...code });
 }
 
 /**
