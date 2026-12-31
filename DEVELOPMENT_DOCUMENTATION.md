@@ -638,9 +638,25 @@ const hasFeature = (feature) => {
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
 
-**Client environment variables** (optional; if you want to pass price IDs from the UI):
-- `VITE_STRIPE_PRICE_PRO_MONTHLY`
-- `VITE_STRIPE_PRICE_PRO_ANNUAL`
+- `VITE_STRIPE_PRICE_PRO_MONTHLY` and `VITE_STRIPE_PRICE_PRO_ANNUAL` (optional; used before the two above)
+
+**Free trial**: the annual plan starts with a 14-day trial, once per customer, with a card taken up front.
+`api/stripe/_checkout.js` decides who gets it, and refuses rather than charge something the page did not show.
+Three Stripe settings go with it:
+1. Settings > Billing > Subscriptions and emails: turn on the trial reminder email. Stripe sends it 7 days before
+   the trial ends, and card networks require a reminder.
+2. Settings > Billing > Customer portal: allow customers to cancel, at the end of the billing period.
+3. The webhook must receive `checkout.session.completed`, `customer.subscription.*`, `invoice.paid` and
+   `invoice.payment_failed`.
+
+**Changing to the standard price** ($14.99 a month, $129 a year, for new customers only):
+1. In Stripe, open the Pro product and add two prices: $14.99 monthly and $129 yearly. Leave the old prices active,
+   because existing subscriptions keep using them.
+2. In Vercel, add `STRIPE_PRICE_PRO_MONTHLY_STANDARD` and `STRIPE_PRICE_PRO_ANNUAL_STANDARD` with the new price IDs.
+3. On the day of the change, add `VITE_PRO_PRICING` with the value `standard`, then redeploy.
+4. Check that `/pricing` shows $14.99, and open checkout to confirm the same amount.
+
+To go back, remove `VITE_PRO_PRICING` and redeploy.
 
 #### Alternative: Supabase Billing (Beta)
 
@@ -659,7 +675,7 @@ Supabase offers built-in billing integration:
    - Basic charts and projections
    - Community support
 
-2. **Pro - $9.99/month or $99/year**:
+2. **Pro** (prices are in `src/lib/pricing.js`):
    - Unlimited scenarios
    - PDF export
    - AI-powered insights
@@ -670,8 +686,7 @@ Supabase offers built-in billing integration:
 #### Pricing Implementation
 
 1. **Create Products in Stripe Dashboard**:
-   - Pro Monthly: $9.99/month
-   - Pro Annual: $99/year (save 17%)
+   - Pro Monthly and Pro Annual, at the amounts in `src/lib/pricing.js`
 
 2. **Update ProFeatures Component**:
    - Display pricing tiers

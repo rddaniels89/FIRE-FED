@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Check, Minus } from 'lucide-react';
+import { PRO_PRICING } from '../../lib/currentPricing';
+import { TRIAL_DAYS, annualSavingsPercent, formatPrice } from '../../lib/pricing';
 
 const ROWS = [
   ['One profile: every calculator reads the same person', 'Yes', 'Yes'],
@@ -74,8 +76,15 @@ export default function PricingPage() {
               Best value annually
             </span>
           </div>
-          <div className="text-3xl font-bold text-slate-900 dark:text-white mt-2">$9.99</div>
-          <div className="text-sm text-slate-600 dark:text-slate-400">per month, or $99/year — save 17%</div>
+          <div className="text-3xl font-bold text-slate-900 dark:text-white mt-2">{formatPrice(PRO_PRICING.monthly)}</div>
+          <div className="text-sm text-slate-600 dark:text-slate-400">
+            per month, or {formatPrice(PRO_PRICING.annual)}/year — save {annualSavingsPercent(PRO_PRICING)}%
+          </div>
+          <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+            The annual plan starts with a {TRIAL_DAYS}-day free trial, once per customer. It needs a card, which is
+            charged {formatPrice(PRO_PRICING.annual)} when the trial ends, then every year. Cancel online before the
+            trial ends and you pay nothing.
+          </p>
           <Link to="/signin?mode=signup" className="btn-primary w-full text-center block mt-6">
             Start free, upgrade anytime
           </Link>

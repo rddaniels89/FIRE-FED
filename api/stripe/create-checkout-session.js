@@ -1,4 +1,5 @@
 /* eslint-env node */
+import { expireOpenCheckouts, listSubscriptions, resolveCheckoutPrice, resolveTrial } from './_checkout.js';
 import { getBaseUrl, getStripe, getSupabaseAdmin, requireAuthedUser, resolveUsableCustomerId, sendError, sendJson } from './_shared.js';
 
 export default async function handler(req, res) {
@@ -11,20 +12,8 @@ export default async function handler(req, res) {
     const { user } = await requireAuthedUser(req);
 
     const body = typeof req.body === 'object' && req.body ? req.body : {};
-    const priceId = String(body.priceId || '').trim();
-    const selectedPlan = String(body.plan || '').trim(); // optional hint
-
-    const monthlyPrice = process.env.STRIPE_PRICE_PRO_MONTHLY;
-    const annualPrice = process.env.STRIPE_PRICE_PRO_ANNUAL;
-
-    const resolvedPriceId =
-      priceId ||
-      (selectedPlan === 'annual' ? annualPrice : selectedPlan === 'monthly' ? monthlyPrice : '') ||
-      monthlyPrice;
-
-    if (!resolvedPriceId) {
-      return sendJson(res, 400, { error: 'Missing Stripe price id' });
-    }
+    const plan = String(body.plan || '').trim();
+    const { priceId, pricing } = resolveCheckoutPrice({ plan });
 
     const stripe = getStripe();
     const supabaseAdmin = getSupabaseAdmin();
@@ -32,11 +21,21 @@ export default async function handler(req, res) {
     // Fetch existing subscription row (if any) to reuse Stripe customer id.
     const { data: existingRow } = await supabaseAdmin
       .from('subscriptions')
-      .select('stripe_customer_id,status,plan')
+      .select('stripe_customer_id,stripe_subscription_id,status,plan')
       .eq('user_id', user.id)
       .maybeSingle();
 
     let customerId = await resolveUsableCustomerId({ stripe, storedCustomerId: existingRow?.stripe_customer_id });
+
+    await expireOpenCheckouts({ stripe, customerId });
+    const trialDays = resolveTrial({
+      plan,
+      trialShown: body.trial === true,
+      pricingShown: String(body.pricing || ''),
+      pricing,
+      row: existingRow,
+      subscriptions: await listSubscriptions({ stripe, customerId }),
+    });
 
     if (!customerId) {
       const customer = await stripe.customers.create({
@@ -67,11 +66,14 @@ export default async function handler(req, res) {
       mode: 'subscription',
       customer: customerId,
       client_reference_id: user.id,
-      line_items: [{ price: resolvedPriceId, quantity: 1 }],
+      line_items: [{ price: priceId, quantity: 1 }],
       allow_promotion_codes: true,
+      // The trial takes a card up front, so the page can state the first charge.
+      payment_method_collection: 'always',
       success_url: successUrl,
       cancel_url: cancelUrl,
       subscription_data: {
+        ...(trialDays > 0 ? { trial_period_days: trialDays } : {}),
         metadata: {
           user_id: user.id,
           plan: 'pro',
