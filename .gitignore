@@ -37,3 +37,6 @@ playwright-report
 
 # Claude Code scratch worktrees
 .claude/worktrees
+
+# Internal business documents written by the department agents (this repo is public)
+business/
