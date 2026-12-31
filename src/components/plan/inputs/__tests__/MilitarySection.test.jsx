@@ -202,8 +202,15 @@ describe('MilitarySection', () => {
   });
 
   it('flags a shared-limit overrun on the section itself', () => {
-    renderTsp(withMilitary({ connection: 'self', tsp: { uniformedServices: { enabled: true, coverageSystem: 'brs', monthsOfService: 96, contributing: true, monthlyBasicPay: 8000, employeePercent: 60, ytdEmployeeDeferrals: 20000 } } }));
-    expect(screen.getByText(/exceed this year’s elective-deferral limit/)).toBeInTheDocument();
+    // The projection adds the contributions still to come this year, so late in
+    // the year this case no longer exceeds the limit. Pin the date.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 5, 15) });
+    try {
+      renderTsp(withMilitary({ connection: 'self', tsp: { uniformedServices: { enabled: true, coverageSystem: 'brs', monthsOfService: 96, contributing: true, monthlyBasicPay: 8000, employeePercent: 60, ytdEmployeeDeferrals: 20000 } } }));
+      expect(screen.getByText(/exceed this year’s elective-deferral limit/)).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('coverage periods: adds a row per person, and a TRS row for a current fed is blocked in place', () => {
