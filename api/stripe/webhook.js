@@ -67,7 +67,7 @@ export async function upsertSubscriptionRow(supabaseAdmin, row) {
  * authoritative status. Used by every event type so that events arriving out of
  * order cannot leave a stale status behind.
  */
-async function syncSubscriptionFromStripe({ supabaseAdmin, sub, userId, fallbackCustomerId = null }) {
+export async function syncSubscriptionFromStripe({ supabaseAdmin, sub, userId, fallbackCustomerId = null }) {
   if (!sub) return;
 
   // An unresolvable user means a live Stripe subscription with no row to grant
@@ -82,15 +82,26 @@ async function syncSubscriptionFromStripe({ supabaseAdmin, sub, userId, fallback
     return;
   }
 
-  await upsertSubscriptionRow(supabaseAdmin, {
-    user_id: userId,
-    stripe_customer_id: typeof sub.customer === 'string' ? sub.customer : fallbackCustomerId,
-    stripe_subscription_id: sub.id,
-    plan: (sub?.metadata?.plan || 'pro').toString(),
-    status: sub.status,
-    cancel_at_period_end: Boolean(sub.cancel_at_period_end),
-    current_period_end: toIsoFromUnixSeconds(getSubscriptionPeriodEnd(sub)),
-  });
+  try {
+    await upsertSubscriptionRow(supabaseAdmin, {
+      user_id: userId,
+      stripe_customer_id: typeof sub.customer === 'string' ? sub.customer : fallbackCustomerId,
+      stripe_subscription_id: sub.id,
+      plan: (sub?.metadata?.plan || 'pro').toString(),
+      status: sub.status,
+      cancel_at_period_end: Boolean(sub.cancel_at_period_end),
+      current_period_end: toIsoFromUnixSeconds(getSubscriptionPeriodEnd(sub)),
+    });
+  } catch (error) {
+    // Foreign key violation: the account was deleted. Deleting one from the
+    // admin page cancels its subscription, and Stripe reports that here after
+    // the user is gone. Retrying cannot bring the user back.
+    if (error?.code !== '23503') throw error;
+    console.error('Stripe subscription belongs to a deleted user', {
+      stripe_subscription_id: sub.id,
+      status: sub.status,
+    });
+  }
 }
 
 export default async function handler(req, res) {

@@ -39,13 +39,15 @@ export const RULE_CATEGORIES = Object.freeze({
 
 const RULE_YEAR = 2026;
 const LAST_VERIFIED = '2026-09-07';
+/** For rules whose figures have been moved to 2027 and checked against the source. */
+const VERIFIED_2027 = Object.freeze({ ruleYear: 2027, lastVerified: '2026-12-31' });
 
 const OPM_FERS = 'https://www.opm.gov/retirement-center/fers-information/';
 const OPM_FERS_COMPUTATION = 'https://www.opm.gov/retirement-center/fers-information/computation/';
 const OPM_FERS_TYPES = 'https://www.opm.gov/retirement-center/fers-information/types-of-retirement/';
 const OPM_FEHB_PLAN_INFO = 'https://www.opm.gov/healthcare-insurance/healthcare/plan-information/';
 const TSP_TAX_RULES = 'https://www.tsp.gov/publications/tspbk26.pdf';
-const IRS_REV_PROC = 'https://www.irs.gov/pub/irs-drop/rp-25-32.pdf';
+const IRS_REV_PROC = 'https://www.irs.gov/pub/irs-drop/rp-26-35.pdf';
 const OPM_CREDITABLE_SERVICE = 'https://www.opm.gov/retirement-center/fers-information/creditable-service/';
 const OPM_HANDBOOK_CH22 = 'https://www.opm.gov/retirement-center/publications-forms/csrsfers-handbook/c022.pdf';
 const OPM_HANDBOOK_CH50 = 'https://www.opm.gov/retirement-center/publications-forms/csrsfers-handbook/c050.pdf';
@@ -169,6 +171,7 @@ const RULE_LIST = [
   }),
   rule({
     id: 'fers.refund',
+    ...VERIFIED_2027,
     category: 'fers',
     title: 'Refund of FERS contributions',
     formula: 'Refund = sum over each year of (salary × contribution rate), compounded at the Treasury market rate; no interest for service under one year',
@@ -176,7 +179,7 @@ const RULE_LIST = [
       'Leaving before retirement lets you take back what you paid into the basic benefit, with interest, but doing so forfeits the deferred annuity for that service unless you later redeposit it.',
     source: { name: 'OPM — service credit and refund interest', url: 'https://www.opm.gov/retirement-center/csrs-information/service-credit/' },
     statute: '5 U.S.C. 8422(i)',
-    verifiedAgainst: 'OPM SF 3106 instructions; 2025 rate 4.5%, 2026 rate carried as an estimate until OPM publishes it',
+    verifiedAgainst: 'OPM SF 3106 instructions; 2026 rate 4.25% (BAL 26-301), 2027 rate 4.5% (BAL 27-301)',
     inputs: ['hireCohort', 'currentSalary', 'yearsOfService', 'annualSalaryGrowthRate'],
     caveats: ['The salary history is reconstructed by walking today\'s salary back at the growth rate; a real refund uses actual pay records.'],
   }),
@@ -228,14 +231,15 @@ const RULE_LIST = [
   }),
   rule({
     id: 'srs.earnings_test',
+    ...VERIFIED_2027,
     category: 'srs',
     title: 'Supplement earnings test',
-    formula: 'Withheld = (earned income − exempt amount) ÷ 2, capped at the annual supplement; 2026 exempt amount $24,480',
+    formula: 'Withheld = (earned income − exempt amount) ÷ 2, capped at the annual supplement; 2027 exempt amount $25,560',
     plainEnglish:
       'Wages and self-employment income above the Social Security annual limit reduce the supplement by $1 for every $2 over. Pensions, TSP withdrawals and investment income do not count.',
     source: { name: 'SSA — retirement earnings test exempt amounts', url: 'https://www.ssa.gov/oact/cola/rtea.html' },
     statute: '5 U.S.C. 8421a; 42 U.S.C. 403(b)',
-    verifiedAgainst: 'SSA 2026 under-FRA exempt amount; OPM applies the same test to the supplement',
+    verifiedAgainst: 'SSA 2027 under-FRA exempt amount; OPM applies the same test to the supplement',
     inputs: ['annualEarnedIncome', 'srsAnnual', 'exemptAmount'],
     caveats: ['OPM surveys earnings annually and applies the reduction the following year; FireFed applies it in the same year.', 'The test does not apply before MRA, which matters only to VERA and special provision retirees.'],
   }),
@@ -341,15 +345,16 @@ const RULE_LIST = [
   }),
   rule({
     id: 'tsp.limits',
+    ...VERIFIED_2027,
     category: 'tsp',
     title: 'TSP contribution limits',
     formula:
-      '2026: elective deferral $24,500; catch-up $8,000 from age 50; super catch-up $11,250 at ages 60–63 (replaces the regular catch-up); catch-up must be Roth if prior-year FICA wages exceeded $150,000',
+      '2027: elective deferral $25,500; catch-up $8,500 from age 50; super catch-up $11,750 at ages 60–63 (replaces the regular catch-up); catch-up must be Roth if prior-year FICA wages exceeded $155,000',
     plainEnglish:
       'Your own contributions are capped each year, with a higher cap from 50 and a higher one still at 60 to 63. Higher earners must make catch-up contributions as Roth.',
-    source: { name: 'IRS Notice 2025-67 (2026 limits)', url: 'https://www.irs.gov/pub/irs-drop/n-25-67.pdf' },
+    source: { name: 'IRS IR-2026-136 (2027 limits, Notice 2026-66)', url: 'https://content.govdelivery.com/accounts/USIRS/bulletins/4328e49' },
     statute: '26 U.S.C. 402(g), 414(v); SECURE 2.0 ss.109, 603',
-    verifiedAgainst: 'IRS Notice 2025-67; TSP bulletin 25-3',
+    verifiedAgainst: 'IRS IR-2026-136, summarising Notice 2026-66',
     inputs: ['annualEmployeeDeferralLimit', 'annualCatchUpLimit', 'catchUpAge', 'priorYearWages'],
     caveats: ['Agency contributions do not count toward the elective deferral limit.'],
   }),
@@ -371,44 +376,47 @@ const RULE_LIST = [
   }),
   rule({
     id: 'healthcare.fehb_premium',
+    ...VERIFIED_2027,
     category: 'healthcare',
     title: 'FEHB premium in retirement',
     formula:
-      'Retiree pays the same enrollee share as an employee; government pays the lesser of 72% of the programme-wide average or 75% of the plan premium. Premium in year n = 2026 share × (1 + growth)^n. 2026 planning defaults: self $3,400, self plus one $7,600, family $8,300 a year',
+      'Retiree pays the same enrollee share as an employee; government pays the lesser of 72% of the programme-wide average or 75% of the plan premium. Premium in year n = 2027 share × (1 + growth)^n. 2027 planning defaults: self $3,770, self plus one $8,430, family $9,200 a year',
     plainEnglish:
-      'Retirees are not charged more for FEHB than employees. Premiums are grown from the 2026 figure at your healthcare growth assumption.',
+      'Retirees are not charged more for FEHB than employees. Premiums are grown from the 2027 figure at your healthcare growth assumption.',
     source: { name: 'OPM — FEHB premiums', url: 'https://www.opm.gov/healthcare-insurance/healthcare/plan-information/premiums/' },
     statute: '5 U.S.C. 8906',
-    verifiedAgainst: 'OPM 2026 premium announcement (enrollee share up about 12.3% on average)',
+    verifiedAgainst: 'OPM 2027 premium announcement (enrollee share up about 10.9% on average, applied to the 2026 planning defaults)',
     inputs: ['fehbEnrollmentType', 'fehbAnnualEnrolleeShare', 'premiumGrowthPercent'],
     caveats: ['The default shares are approximations of typical nationwide plans, not any specific plan\'s rate; enter your own.', 'Retirees lose the pre-tax premium conversion, which is not modelled.'],
   }),
   rule({
     id: 'healthcare.medicare',
+    ...VERIFIED_2027,
     category: 'healthcare',
     title: 'Medicare Part B',
-    formula: 'From 65: Part B premium $202.90/month (2026) × 12 × (1 + growth)^n, if enrolled; FEHB can be kept alongside',
+    formula: 'From 65: Part B premium $209.40/month (2027) × 12 × (1 + growth)^n, if enrolled; FEHB can be kept alongside',
     plainEnglish:
       'At 65 most federal retirees enrol in Medicare Part B and keep FEHB as secondary cover. The Part B premium is grown at the same rate as FEHB premiums.',
-    source: { name: 'CMS — 2026 Medicare Parts A and B premiums and deductibles', url: 'https://www.cms.gov/newsroom/fact-sheets/2026-medicare-parts-b-premiums-and-deductibles' },
+    source: { name: 'CMS — 2027 Medicare Part B premiums and deductible (Federal Register)', url: 'https://public-inspection.federalregister.gov/2026-23601.pdf' },
     statute: '42 U.S.C. 1395r',
-    verifiedAgainst: 'CMS 2026 fact sheet: standard premium $202.90, deductible $283',
+    verifiedAgainst: 'CMS 2027 notice: standard premium $209.40, deductible $292',
     inputs: ['enrollInPartB', 'keepFehbWithMedicare', 'premiumGrowthPercent'],
     caveats: ['Part D and Medigap are not modelled; FEHB usually replaces both.'],
   }),
   rule({
     id: 'healthcare.irmaa',
+    ...VERIFIED_2027,
     category: 'healthcare',
     title: 'Medicare IRMAA surcharge',
     formula:
-      'Part B premium is set by MAGI from two years earlier. 2026 tiers (single / joint MAGI above): $109,000 / $218,000 → $284.10; $137,000 / $274,000 → $405.70; $171,000 / $342,000 → $527.20; $205,000 / $410,000 → $648.80; $500,000 / $750,000 → $689.30 per month',
+      'Part B premium is set by MAGI from two years earlier. 2027 tiers (single / joint MAGI above): $112,000 / $224,000 → $293.10; $141,000 / $282,000 → $418.80; $177,000 / $354,000 → $544.40; $212,000 / $424,000 → $670.00; $500,000 / $750,000 → $711.80 per month',
     plainEnglish:
       'Higher-income retirees pay more for Part B, based on the tax return from two years earlier. A large Roth conversion or TSP withdrawal at 63 raises your premium at 65.',
-    source: { name: 'CMS — 2026 Medicare Parts A and B premiums and deductibles', url: 'https://www.cms.gov/newsroom/fact-sheets/2026-medicare-parts-b-premiums-and-deductibles' },
+    source: { name: 'CMS — 2027 Medicare Part B premiums and deductible (Federal Register)', url: 'https://public-inspection.federalregister.gov/2026-23601.pdf' },
     statute: '42 U.S.C. 1395r(i)',
-    verifiedAgainst: 'CMS 2026 IRMAA table',
+    verifiedAgainst: 'CMS 2027 IRMAA table',
     inputs: ['includeIrmaa', 'magiTwoYearsPrior', 'filingStatus'],
-    caveats: ['Thresholds are not indexed in the projection, so a nominal MAGI far in the future reads against 2026 tiers and overstates the surcharge.', 'Married filing separately has its own schedule and is treated as single here.'],
+    caveats: ['Thresholds are not indexed in the projection, so a nominal MAGI far in the future reads against 2027 tiers and overstates the surcharge.', 'Married filing separately has its own schedule and is treated as single here.'],
   }),
 
   // ------------------------------------------------------------------ COLA
@@ -429,29 +437,31 @@ const RULE_LIST = [
   // ------------------------------------------------------------------- TAX
   rule({
     id: 'tax.federal',
+    ...VERIFIED_2027,
     category: 'tax',
     title: 'Federal income tax',
     formula:
-      'Taxable income = ordinary income + capital gains + taxable Social Security − max(standard deduction + age-65 additions, itemised) − senior bonus. 2026 brackets (single): 10% to $12,400, 12% to $50,400, 22% to $105,700, 24% to $201,775, 32% to $256,225, 35% to $640,600, 37% above. Standard deduction $16,100 single / $32,200 joint; $6,000 senior bonus per person 65+, phased out at 6% of MAGI over $75,000 / $150,000',
+      'Taxable income = ordinary income + capital gains + taxable Social Security − max(standard deduction + age-65 additions, itemised) − senior bonus. 2027 brackets (single): 10% to $12,800, 12% to $52,025, 22% to $109,125, 24% to $208,325, 32% to $264,550, 35% to $661,375, 37% above. Standard deduction $16,600 single / $33,200 joint; $6,000 senior bonus per person 65+, phased out at 6% of MAGI over $75,000 / $150,000',
     plainEnglish:
       'A narrow Form 1040: ordinary income taxed through the brackets, long-term gains stacked on top at 0/15/20%, the standard deduction with its age-65 additions, and the 2025–2028 senior deduction.',
-    source: { name: 'IRS Rev. Proc. 2025-32 (2026 inflation adjustments)', url: IRS_REV_PROC },
+    source: { name: 'IRS Rev. Proc. 2026-35 (2027 inflation adjustments)', url: IRS_REV_PROC },
     statute: '26 U.S.C. 1(j), 63, 151(d)(5); Pub. L. 119-21 (OBBBA)',
-    verifiedAgainst: 'Rev. Proc. 2025-32 ss.2.01, 2.15; OBBBA ss.70102, 70103',
+    verifiedAgainst: 'Rev. Proc. 2026-35; OBBBA ss.70102, 70103',
     inputs: ['filingStatus', 'ages', 'wages', 'federalPension', 'traditionalWithdrawals', 'socialSecurity', 'longTermCapitalGains'],
-    caveats: ['No credits, AMT, NIIT or QBI.', 'Years after 2026 use the 2026 figures carried forward; brackets are not indexed in the projection.'],
+    caveats: ['No credits, AMT, NIIT or QBI.', 'Years after 2027 use the 2027 figures carried forward; brackets are not indexed in the projection.'],
   }),
   rule({
     id: 'tax.capital_gains',
+    ...VERIFIED_2027,
     category: 'tax',
     title: 'Long-term capital gains',
     formula:
-      'Gains are the top slice of taxable income: 0% up to $49,450 single / $98,900 joint, 15% up to $545,500 / $613,700, 20% above (2026). Taxable brokerage withdrawals are treated as 50% gain by default',
+      'Gains are the top slice of taxable income: 0% up to $51,050 single / $102,100 joint, 15% up to $563,200 / $633,600, 20% above (2027). Taxable brokerage withdrawals are treated as 50% gain by default',
     plainEnglish:
       'Gains sit on top of ordinary income, so a retiree with low ordinary income can realise gains at 0%. Half of each brokerage withdrawal is assumed to be gain unless the basis says otherwise.',
-    source: { name: 'IRS Rev. Proc. 2025-32 (2026 inflation adjustments)', url: IRS_REV_PROC },
+    source: { name: 'IRS Rev. Proc. 2026-35 (2027 inflation adjustments)', url: IRS_REV_PROC },
     statute: '26 U.S.C. 1(h)',
-    verifiedAgainst: 'Rev. Proc. 2025-32 s.2.03',
+    verifiedAgainst: 'Rev. Proc. 2026-35',
     inputs: ['taxableBrokerageBalance', 'longTermCapitalGains', 'filingStatus'],
     caveats: ['The 3.8% net investment income tax is not modelled.'],
   }),
@@ -470,14 +480,15 @@ const RULE_LIST = [
   }),
   rule({
     id: 'tax.fica',
+    ...VERIFIED_2027,
     category: 'tax',
     title: 'FICA on wages',
-    formula: 'FICA = 6.2% × min(wages, $184,500) + 1.45% × wages (2026). Stops at separation',
+    formula: 'FICA = 6.2% × min(wages, $192,300) + 1.45% × wages (2027). Stops at separation',
     plainEnglish:
       'FERS employees pay full Social Security and Medicare tax on wages. It ends the day you retire, which is part of why a retiree needs less than their salary.',
     source: { name: 'SSA — contribution and benefit base', url: 'https://www.ssa.gov/oact/cola/cbb.html' },
     statute: '26 U.S.C. 3101',
-    verifiedAgainst: 'SSA 2026 wage base $184,500',
+    verifiedAgainst: 'SSA 2027 wage base $192,300',
     inputs: ['wages'],
     caveats: ['The 0.9% Additional Medicare Tax above $200,000 / $250,000 is not modelled.'],
   }),
@@ -657,7 +668,7 @@ const RULE_LIST = [
       'You get two interest-free years from when you first became covered by FERS. After that the unpaid balance is charged interest once a year, on the anniversary, at a blend of the two calendar-year rates Treasury set for that year. Pay it off before the first anniversary and you pay no interest at all. Each period of service counts only once its own share is fully paid.',
     source: { name: 'OPM — Benefits Administration Letters, calendar-year interest rate (e.g. BAL 24-301)', url: 'https://www.opm.gov/retirement-center/publications-forms/benefits-administration-letters/' },
     statute: '5 U.S.C. 8422(e)(3), 8334(e)',
-    verifiedAgainst: 'Every rate 1985–2026 checked 2026-09-20: OPM reference-materials table (1985–2017), BALs 17-306, 18-306, 19-308, 20-307, 23-301, 24-301, 25-301, 26-301, and the 2020, 2022 and 2024 composite-rate attachments, which the engine reproduces (src/lib/military/__tests__/deposit.test.js)',
+    verifiedAgainst: '2027 rate checked 2026-12-31 (BAL 27-301); every rate 1985–2026 checked 2026-09-20: OPM reference-materials table (1985–2017), BALs 17-306, 18-306, 19-308, 20-307, 23-301, 24-301, 25-301, 26-301, and the 2020, 2022 and 2024 composite-rate attachments, which the engine reproduces (src/lib/military/__tests__/deposit.test.js)',
     inputs: ['military.deposit.firstFersCoverageDate', 'military.deposit.interestAccrualDate', 'military.deposit.payments', 'military.deposit.plannedPaymentDate'],
     caveats: [
       'When several periods are owed, payments are applied to the oldest first; an agency may record a different allocation, and its record controls.',

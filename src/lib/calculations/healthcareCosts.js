@@ -24,7 +24,7 @@
  * Part B rise is close to the FEHB long-run average, so one rate serves both.
  *
  *   FEHB premiums  https://www.opm.gov/healthcare-insurance/healthcare/plan-information/premiums/
- *   Medicare       https://www.cms.gov/newsroom/fact-sheets/2026-medicare-parts-b-premiums-and-deductibles
+ *   Medicare       https://public-inspection.federalregister.gov/2026-23601.pdf (2027)
  *   Marketplace    https://www.kff.org/health-costs/ (2025 average unsubsidized benchmark)
  */
 

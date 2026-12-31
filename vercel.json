@@ -1,10 +1,12 @@
 {
-  "rewrites": [
+  "redirects": [
     {
-      "source": "/(.*)",
-      "destination": "/"
+      "source": "/military-retirement-calculator",
+      "destination": "/calculators/military-retirement",
+      "permanent": true
     }
   ],
+  "rewrites": [{ "source": "/(.*)", "destination": "/app.html" }],
   "crons": [
     {
       "path": "/api/health/writes",

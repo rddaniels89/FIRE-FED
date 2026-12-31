@@ -22,6 +22,7 @@ import {
   defaultAnnuityStartAge,
   evaluateAllRetirementPaths,
   evaluateRetirementPath,
+  qualifiesForVera,
 } from '../calculations/retirementPaths';
 import { calculateSrs } from '../calculations/srs';
 import { evaluateFehbContinuation } from '../calculations/fehb';
@@ -76,6 +77,31 @@ export function isoMonthAtAge({ currentAge, currentAgeMonths = 0, targetAge, asO
 
 export function isSpecialProvisionType(employeeType) {
   return Object.values(SPECIAL_PROVISION_TYPES).includes(employeeType);
+}
+
+/**
+ * The early-retirement flags `calculateFersResults` takes, for callers that
+ * work from a scenario's figures without resolving a whole plan. The special
+ * provision flag is set only when its age-and-service test is met, as in
+ * `resolveRetirementPlan`, because it also selects the 1.7% computation.
+ */
+export function earlyRetirementFlags(scenario, { retirementAge } = {}) {
+  const profile = scenario?.profile ?? {};
+  const fers = scenario?.fers ?? {};
+  const covered = isSpecialProvisionType(profile.employeeType) || Boolean(fers.isSpecialProvision);
+  // Both routes are judged on the day of separation. An annuity can start years
+  // later, and those years are neither age nor service toward the test.
+  const separationAge = Math.min(num(profile.separationAge, retirementAge), num(retirementAge));
+  const years = serviceAtSeparation({
+    yearsOfService: fers.yearsOfService,
+    monthsOfService: fers.monthsOfService,
+    currentAge: fers.currentAge,
+    separationAge,
+  });
+  return {
+    isSpecialProvision: covered && evaluateSpecialProvisionEligibility({ age: separationAge, coveredYears: years }).isEligible,
+    isVoluntaryEarlyRetirement: Boolean(profile.isVeraOffered) && qualifiesForVera({ age: separationAge, yearsOfService: years }),
+  };
 }
 
 /**
@@ -311,6 +337,7 @@ export function resolveRetirementPlan(scenario, options = {}) {
           survivorElection: fers.survivorElection,
           cpiIncrease: num(scenario.tsp?.inflationRate, 2.5) / 100,
           isSpecialProvision: Boolean(special?.isEligible),
+          isVoluntaryEarlyRetirement: path === RETIREMENT_PATHS.VERA,
           retirementEndAge: num(scenario.summary?.assumptions?.endAge, 95),
           multiplierAge: separationAge,
         })

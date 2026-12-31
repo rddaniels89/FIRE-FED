@@ -17,12 +17,14 @@ import {
   Sun,
   Moon,
   LogOut,
+  Wrench,
 } from 'lucide-react';
 import AnimatedFlame from './components/AnimatedFlame';
 import Footer from './components/Footer';
 import AppErrorBoundary from './components/AppErrorBoundary';
 import CloudSyncBanner from './components/CloudSyncBanner';
 import { trackPageView } from './lib/telemetry';
+import { applyPageHead } from './lib/seo/pages';
 
 const HomePage = lazy(() => import('./components/HomePage'));
 const TSPForecast = lazy(() => import('./components/TSPForecast'));
@@ -47,12 +49,14 @@ const PlanDashboard = lazy(() => import('./components/plan/PlanDashboard'));
 const PlanInputs = lazy(() => import('./components/plan/PlanInputs'));
 const CareerSimulator = lazy(() => import('./components/plan/CareerSimulator'));
 const MilitaryPlanPage = lazy(() => import('./components/plan/MilitaryPlanPage'));
+const AdminPage = lazy(() => import('./components/admin/AdminPage'));
 const AssumptionsPage = lazy(() => import('./components/AssumptionsPage'));
 
 /** Routing is client-side, so pageviews have to be reported explicitly. */
 function PageViewTracker() {
   const location = useLocation();
   useEffect(() => {
+    applyPageHead(location.pathname);
     trackPageView(location.pathname);
     // Without this, focus stays on the link that was clicked and the new page
     // is never announced, leaving a keyboard user to tab past the whole nav.
@@ -92,6 +96,10 @@ function Navigation() {
     { path: '/pro-features', label: 'Pro', Icon: Sparkles },
   ];
 
+  // Only hides the link. The server decides who may load the page's data.
+  const isAdmin = user?.app_metadata?.is_admin === true;
+  const mobileItems = isAdmin ? [...navItems, { path: '/admin', label: 'Admin', Icon: Wrench }] : navItems;
+
   return (
     <nav className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-700/80 dark:bg-slate-900/80">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -128,12 +136,23 @@ function Navigation() {
 
             {isAuthenticated && (
               <div className="flex items-center space-x-3 shrink-0">
-                <span
-                  className="hidden xl:inline text-sm text-slate-600 dark:text-slate-300 truncate max-w-[12rem]"
-                  title={user?.email || user?.user_metadata?.email}
-                >
-                  {user?.email || user?.user_metadata?.email}
-                </span>
+                {/* The bar has no room for both, and the owner knows their own address. */}
+                {isAdmin ? (
+                  <Link
+                    to="/admin"
+                    aria-current={location.pathname === '/admin' ? 'page' : undefined}
+                    className="focus-ring rounded-lg px-3 py-2 text-sm font-medium text-navy-700 hover:bg-slate-100 dark:text-navy-200 dark:hover:bg-slate-800"
+                  >
+                    Admin
+                  </Link>
+                ) : (
+                  <span
+                    className="hidden xl:inline text-sm text-slate-600 dark:text-slate-300 truncate max-w-[12rem]"
+                    title={user?.email || user?.user_metadata?.email}
+                  >
+                    {user?.email || user?.user_metadata?.email}
+                  </span>
+                )}
                 <button
                   onClick={logout}
                   className="px-3 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-navy-700 dark:hover:text-navy-400 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg transition-all duration-200"
@@ -195,7 +214,7 @@ function Navigation() {
           <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3 bg-slate-50 dark:bg-slate-800">
             {isAuthenticated && (
               <>
-                {navItems.map((item) => (
+                {mobileItems.map((item) => (
                   <Link
                     key={item.path}
                     to={item.path}
@@ -286,10 +305,16 @@ function AuthenticatedApp() {
             <Route path="/scenarios" element={<ScenariosPage />} />
             <Route path="/scenarios/compare" element={<ScenarioCompare />} />
             <Route path="/pro-features" element={<ProFeatures />} />
+            {/* Public addresses with a signed-in equivalent. Without these, a
+                member who opens one from a search result or a shared link gets a 404. */}
+            <Route path="/pricing" element={<Navigate to="/pro-features" replace />} />
+            <Route path="/calculators/fers-pension" element={<Navigate to="/fers-pension" replace />} />
+            <Route path="/calculators/special-retirement-supplement" element={<Navigate to="/fers-pension" replace />} />
             <Route path="/legal/terms" element={<LegalTerms />} />
             <Route path="/legal/privacy" element={<LegalPrivacy />} />
             <Route path="/legal/disclaimer" element={<LegalDisclaimer />} />
             <Route path="/methodology" element={<MethodologyPage />} />
+            <Route path="/admin" element={<AdminPage notFound={<NotFound />} />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Suspense>

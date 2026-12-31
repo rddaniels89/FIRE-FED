@@ -130,7 +130,9 @@ function spousePensionForAge({ spouse, spouseAge, inflation, yearsFromNow }) {
  * assumption without editing the scenario.
  */
 export function buildTimeline(scenario, options = {}) {
-  const asOfYear = num(options.asOfYear, CURRENT_PARAMETER_YEAR);
+  // The calendar year, as in resolveRetirementPlan, so that ages and birth
+  // years agree everywhere. The tax and limit figures have their own year.
+  const asOfYear = num(options.asOfYear, new Date().getFullYear());
   const overrides = options.overrides ?? {};
   const plan = options.plan ?? resolveRetirementPlan(scenario, { asOfYear });
 

@@ -13,6 +13,8 @@ function LegalPrivacy() {
           <li>Account email (via Supabase authentication)</li>
           <li>Scenario data you save (TSP, FERS, FIRE inputs)</li>
           <li>Subscription status for Pro accounts (plan, status, renewal date, and Stripe customer/subscription identifiers)</li>
+          <li>Your newsletter choice at signup, when you made it, and whether the signup was passed to our newsletter provider</li>
+          <li>Usage data about how FireFed is used, described under &ldquo;Usage analytics&rdquo; below</li>
           <li>Basic device/browser data in error reports (when error monitoring is enabled)</li>
         </ul>
         <h2>Privacy by design</h2>
@@ -109,10 +111,41 @@ function LegalPrivacy() {
           and—when cloud sync is unavailable—scenario data). Local storage stays on your device unless you clear your
           browser data or use in-app reset options (if provided).
         </p>
-        <h2>Analytics and error monitoring</h2>
+        <h2>Newsletter</h2>
         <p>
-          If enabled, we may collect anonymous usage events and error reports to improve reliability and product
-          experience. Configuration is controlled via environment variables.
+          The newsletter is optional. If you tick the newsletter box when you create an account, we send your email
+          address to Beehiiv, which stores it and sends the emails, along with a note that you signed up through
+          FireFed. We do this only after you confirm your email address. If you leave the box unticked, your email
+          address is not sent to Beehiiv. Your scenarios are never sent to Beehiiv. Beehiiv records whether emails
+          are opened and which links are clicked. You can unsubscribe at any time with the link in any newsletter email.
+        </p>
+        <h2>Usage analytics</h2>
+        <p>
+          We use PostHog to understand which parts of FireFed are used and where people get stuck. PostHog receives:
+        </p>
+        <ul>
+          <li>the pages you visit, the site that referred you, and actions such as clicks, sign-ins and checkout steps;</li>
+          <li>your browser, device type, IP address and the approximate location it suggests;</li>
+          <li>
+            a random identifier, stored in your browser by a cookie and local storage, that links your visits together;
+          </li>
+          <li>
+            if you sign in, your internal user ID, which links that activity, including earlier activity in the same
+            browser, to your account;
+          </li>
+          <li>
+            when you sign up, sign in or request a password reset, the part of your email address after the @ sign,
+            but not the full address.
+          </li>
+        </ul>
+        <p>
+          Because of the user ID, this data is not anonymous. We do not send PostHog your name, full email address,
+          scenarios, or the dollar amounts you enter, and we do not record your screen.
+        </p>
+        <h2>Error monitoring</h2>
+        <p>
+          If enabled, error reports are sent to Sentry to help us find and fix faults. They include technical details of
+          the error and basic device and browser data.
         </p>
         <h2>Third-party processors</h2>
         <p>
@@ -120,6 +153,8 @@ function LegalPrivacy() {
         </p>
         <ul>
           <li>Authentication and database hosting (Supabase)</li>
+          <li>Newsletter delivery (Beehiiv), if you opt in</li>
+          <li>Usage analytics (PostHog)</li>
           <li>Error monitoring (Sentry), if enabled</li>
           <li>Payment processing and subscription billing (Stripe)</li>
         </ul>
@@ -131,7 +166,8 @@ function LegalPrivacy() {
           We retain scenario data and account information for as long as your account is active or as needed to provide
           the service. Subscription records are retained while a subscription is active and afterwards where required for
           tax and accounting purposes. We retain error monitoring data only as long as necessary for debugging and
-          reliability improvements.
+          reliability improvements. Beehiiv keeps your email address until you unsubscribe and ask us to delete it. We keep
+          usage analytics only as long as we need it to understand and improve FireFed.
         </p>
         <h2>Deletion and access requests</h2>
         <p>

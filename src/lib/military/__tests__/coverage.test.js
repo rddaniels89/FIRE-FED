@@ -97,7 +97,7 @@ describe('different coverage per household member (case 47)', () => {
     expect(sp2026.outOfPocket).toBe(300);
     const sp2027 = projectCoverageCostForYear({ periods, ownerId: 'spouse', year: 2027 });
     expect(sp2027.bySource.map((s) => s.source)).toEqual(['trs', 'tfl']);
-    expect(sp2027.medicarePartB).toBeCloseTo(202.9 * 6, 6);
+    expect(sp2027.medicarePartB).toBeCloseTo(209.4 * 6, 6);
     // Nobody named 'child': null, so the caller falls back.
     expect(projectCoverageCostForYear({ periods, ownerId: 'child', year: 2026 })).toBeNull();
     // Growth applies to every component.

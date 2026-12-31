@@ -6,12 +6,12 @@ import {
   getCatchUpLimitForAge,
 } from '../contributionLimits';
 
-describe('2026 contribution limits', () => {
-  it('matches the published 2026 figures', () => {
-    // https://www.tsp.gov/bulletins/25-3/
-    expect(ANNUAL_ELECTIVE_DEFERRAL_LIMIT).toBe(24500);
-    expect(ANNUAL_CATCH_UP_LIMIT).toBe(8000);
-    expect(SUPER_CATCH_UP_LIMIT).toBe(11250);
+describe('2027 contribution limits', () => {
+  it('matches the published 2027 figures', () => {
+    // IRS Notice 2026-66
+    expect(ANNUAL_ELECTIVE_DEFERRAL_LIMIT).toBe(25500);
+    expect(ANNUAL_CATCH_UP_LIMIT).toBe(8500);
+    expect(SUPER_CATCH_UP_LIMIT).toBe(11750);
   });
 });
 

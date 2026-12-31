@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { supabase, isSupabaseAvailable } from '../supabaseClient';
 import { useAuth } from './AuthContext';
 import { DEFAULT_FREE_SCENARIO_LIMIT } from '../lib/entitlements';
@@ -15,6 +15,8 @@ import {
   normalizeScenario as normalize,
 } from '../lib/scenarios/schema';
 import { fromScenarioRow, toScenarioRow } from '../lib/scenarios/storage';
+
+const CLOUD_SAVE_DELAY_MS = 1000;
 
 const ScenarioContext = createContext();
 
@@ -38,7 +40,19 @@ export const ScenarioProvider = ({ children }) => {
 
   const scenarioLimit = entitlements?.scenarioLimit ?? DEFAULT_FREE_SCENARIO_LIMIT;
   const isScenarioLimitReached = Number.isFinite(scenarioLimit) ? scenarios.length >= scenarioLimit : false;
-  const canUseCloudScenarios = isSupabaseAvailable && user && !isLocalOnlyUser(user);
+  const userId = user?.id ?? null;
+  const canUseCloudScenarios = Boolean(isSupabaseAvailable && user && !isLocalOnlyUser(user));
+
+  // A scenario is created with a temporary id, and the database issues the real
+  // one. These map one to the other for writes. The scenario in memory keeps its
+  // temporary id until the next load, because pages treat a changed id as a
+  // different scenario and would reset a form the user is part-way through.
+  const unsavedIds = useRef(new Set()); // temporary ids still waiting for a row
+  const pendingInserts = useRef(new Map()); // temporary id -> insert in progress
+  const cloudIds = useRef(new Map()); // temporary id -> database id
+  // Edits waiting to be written, one entry per scenario, so that switching
+  // scenarios does not discard the save the previous one was owed.
+  const pendingSaves = useRef(new Map()); // id -> { scenario, timeoutId }
 
   // The schema lives in lib/scenarios/schema.js so it can be tested without React.
   const createDefaultScenario = (name = 'New Scenario') => normalize(createDefault(name));
@@ -47,8 +61,12 @@ export const ScenarioProvider = ({ children }) => {
   const buildScenarioFromTemplate = (templateId, nameOverride) => buildFromTemplate(templateId, nameOverride);
   const getScenarioDiff = (fromScenario, toScenario) => diffScenarios(fromScenario, toScenario);
 
-  // Load scenarios when user authentication changes
+  // Load scenarios when the signed-in account changes. Keyed on the user id, not
+  // the user object: Supabase hands over a new object each time the tab regains
+  // focus, and reloading then would discard whatever the user was doing.
   useEffect(() => {
+    let isStale = false;
+
     const loadScenarios = async () => {
       setIsLoadingScenarios(true);
       
@@ -69,6 +87,8 @@ export const ScenarioProvider = ({ children }) => {
             .eq('user_id', user.id)
             .order('created_at', { ascending: false });
 
+          if (isStale) return;
+
           if (error) {
             console.error('Error loading scenarios from Supabase:', error);
             // Fallback to localStorage
@@ -85,7 +105,7 @@ export const ScenarioProvider = ({ children }) => {
               setScenarios([defaultScenario]);
               setCurrentScenario(defaultScenario);
               // Save it to Supabase
-              await saveScenarioToSupabase(defaultScenario);
+              await insertScenario(defaultScenario);
             }
           }
         } else {
@@ -93,10 +113,11 @@ export const ScenarioProvider = ({ children }) => {
           loadFromLocalStorage();
         }
       } catch (error) {
+        if (isStale) return;
         console.error('Error in loadScenarios:', error);
         loadFromLocalStorage();
       } finally {
-        setIsLoadingScenarios(false);
+        if (!isStale) setIsLoadingScenarios(false);
       }
     };
 
@@ -128,7 +149,18 @@ export const ScenarioProvider = ({ children }) => {
     };
 
     loadScenarios();
-  }, [isAuthenticated, user]);
+
+    const saves = pendingSaves.current;
+    return () => {
+      isStale = true;
+      // Saves owed to the previous account must not run under the next one.
+      saves.forEach(({ timeoutId }) => clearTimeout(timeoutId));
+      saves.clear();
+    };
+    // The helpers used here are recreated on every render and read nothing that
+    // these three values do not already determine.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, userId, canUseCloudScenarios]);
 
   // Save scenarios to localStorage whenever they change (fallback)
   useEffect(() => {
@@ -215,6 +247,81 @@ export const ScenarioProvider = ({ children }) => {
     }
   };
 
+  // Creates the scenario's row and remembers the id the database gave it.
+  const insertScenario = (scenario) => {
+    const temporaryId = scenario.id;
+    unsavedIds.current.add(temporaryId);
+
+    const insert = saveScenarioToSupabase(scenario).then((row) => {
+      pendingInserts.current.delete(temporaryId);
+      if (!row) return null;
+
+      unsavedIds.current.delete(temporaryId);
+      cloudIds.current.set(temporaryId, row.id);
+      return row;
+    });
+    pendingInserts.current.set(temporaryId, insert);
+    return insert;
+  };
+
+  // The id the database knows a scenario by, waiting for an insert if one is
+  // running. Null when the scenario has no row yet.
+  const resolveCloudId = async (id) => {
+    while (pendingInserts.current.has(id)) await pendingInserts.current.get(id);
+    if (unsavedIds.current.has(id)) return null;
+    return cloudIds.current.get(id) ?? id;
+  };
+
+  // Writes a scenario whether or not its row exists. A failed first save is
+  // therefore retried by the next edit.
+  const persistScenario = async (scenario) => {
+    // Checked again after each wait: several saves can be waiting on one
+    // insert, and if it fails only the first of them may start the retry.
+    while (pendingInserts.current.has(scenario.id)) await pendingInserts.current.get(scenario.id);
+    if (unsavedIds.current.has(scenario.id)) return insertScenario(scenario);
+    const id = cloudIds.current.get(scenario.id) ?? scenario.id;
+    return updateScenarioInSupabase({ ...scenario, id });
+  };
+
+  const cancelPendingSave = (id) => {
+    clearTimeout(pendingSaves.current.get(id)?.timeoutId);
+    pendingSaves.current.delete(id);
+  };
+
+  const scheduleSave = (scenario) => {
+    cancelPendingSave(scenario.id);
+    const timeoutId = setTimeout(() => {
+      pendingSaves.current.delete(scenario.id);
+      persistScenario(scenario);
+    }, CLOUD_SAVE_DELAY_MS);
+    pendingSaves.current.set(scenario.id, { scenario, timeoutId });
+  };
+
+  // Leaving the tab is often the last thing a user does, so write what is owed
+  // now rather than after the delay.
+  const flushPendingSaves = useRef(() => {});
+  useEffect(() => {
+    flushPendingSaves.current = () => {
+      const owed = [...pendingSaves.current.values()];
+      owed.forEach(({ scenario }) => {
+        cancelPendingSave(scenario.id);
+        persistScenario(scenario);
+      });
+    };
+  });
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flushPendingSaves.current();
+    };
+    const onPageHide = () => flushPendingSaves.current();
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, []);
+
   // Helper function to delete scenario from Supabase
   const deleteScenarioFromSupabase = async (scenarioId) => {
     if (!isSupabaseAvailable || !user || isLocalOnlyUser(user)) return null;
@@ -258,6 +365,8 @@ export const ScenarioProvider = ({ children }) => {
       if (supabaseResult) {
         scenario.id = supabaseResult.id; // Use Supabase-generated ID
         scenario.createdAt = supabaseResult.created_at;
+      } else {
+        unsavedIds.current.add(scenario.id);
       }
     }
     
@@ -287,10 +396,7 @@ export const ScenarioProvider = ({ children }) => {
 
     // Sync with Supabase if available
     if (canUseCloudScenarios) {
-      clearTimeout(updateCurrentScenario.timeoutId);
-      updateCurrentScenario.timeoutId = setTimeout(async () => {
-        await updateScenarioInSupabase(updatedScenario);
-      }, 1000);
+      scheduleSave(updatedScenario);
     } else {
       const updatedScenarios = scenarios.map(s => s.id === currentScenario.id ? updatedScenario : s);
       localStorage.setItem('retirement-scenarios', JSON.stringify(updatedScenarios));
@@ -298,27 +404,34 @@ export const ScenarioProvider = ({ children }) => {
   };
 
   const deleteScenario = async (id) => {
+    cancelPendingSave(id);
+
     // Delete from Supabase first
     if (canUseCloudScenarios) {
-      await deleteScenarioFromSupabase(id);
+      const cloudId = await resolveCloudId(id);
+      if (cloudId !== null) await deleteScenarioFromSupabase(cloudId);
     }
 
-    setScenarios(prev => {
-      const filtered = prev.filter(s => s.id !== id);
-      if (currentScenario?.id === id) {
-        const newCurrent = filtered.length > 0 ? filtered[0] : createDefaultScenario('Default Scenario');
-        setCurrentScenario(newCurrent);
-        if (filtered.length === 0) {
-          return [newCurrent];
-        }
-      }
+    const isTarget = (s) => s.id === id;
+    const remaining = scenarios.filter((s) => !isTarget(s));
+    unsavedIds.current.delete(id);
 
-      if (!canUseCloudScenarios) {
-        localStorage.setItem('retirement-scenarios', JSON.stringify(filtered));
-      }
+    // Deleting the last scenario leaves a fresh one, which needs a row of its
+    // own or nothing the user does in it is kept.
+    const replacement = remaining.length === 0 ? createDefaultScenario('Default Scenario') : null;
+    const next = replacement ? [replacement] : remaining;
 
-      return filtered;
+    setScenarios((prev) => {
+      const kept = prev.filter((s) => !isTarget(s));
+      return kept.length > 0 ? kept : next;
     });
+    if (currentScenario && isTarget(currentScenario)) setCurrentScenario(next[0]);
+
+    if (!canUseCloudScenarios) {
+      localStorage.setItem('retirement-scenarios', JSON.stringify(next));
+    } else if (replacement) {
+      await insertScenario(replacement);
+    }
   };
 
   const renameScenario = async (id, newName) => {
@@ -327,14 +440,14 @@ export const ScenarioProvider = ({ children }) => {
     
     // Update Supabase
     if (canUseCloudScenarios && targetScenario) {
-      await updateScenarioInSupabase(targetScenario);
+      // This write carries any edit still waiting, under the new name.
+      cancelPendingSave(id);
+      await persistScenario(targetScenario);
     }
 
-    setScenarios(updatedScenarios);
+    setScenarios(prev => prev.map(s => s.id === id ? { ...s, name: newName } : s));
 
-    if (currentScenario?.id === id) {
-      setCurrentScenario(prev => ({ ...prev, name: newName }));
-    }
+    setCurrentScenario(prev => prev?.id === id ? { ...prev, name: newName } : prev);
 
     if (!canUseCloudScenarios) {
       localStorage.setItem('retirement-scenarios', JSON.stringify(updatedScenarios));
@@ -374,6 +487,8 @@ export const ScenarioProvider = ({ children }) => {
         if (supabaseResult) {
           duplicated.id = supabaseResult.id;
           duplicated.createdAt = supabaseResult.created_at;
+        } else {
+          unsavedIds.current.add(duplicated.id);
         }
       }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getAnnualParameters } from '../../calculations/annualParameters';
+import { CURRENT_PARAMETER_YEAR, getAnnualParameters } from '../../calculations/annualParameters';
 import {
   calculateCapitalGainsTax,
   calculateFederalIncomeTax,
@@ -298,6 +298,6 @@ describe('carried-forward parameters', () => {
   it('flags a projection year with no defined parameters', () => {
     const res = calculateFederalIncomeTax({ year: 2031, filingStatus: 'single', ordinaryIncome: 60000 });
     expect(res.usesExactYearParameters).toBe(false);
-    expect(res.parameterYear).toBe(2026);
+    expect(res.parameterYear).toBe(CURRENT_PARAMETER_YEAR);
   });
 });

@@ -1,7 +1,7 @@
+# The app and sign-in pages carry a noindex tag. They are not disallowed here
+# because a crawler that cannot open a page never sees its noindex.
 User-agent: *
 Allow: /
+Disallow: /api/
 
-# Signed-in areas hold nothing crawlable and should not be indexed.
-Disallow: /auth/
-Disallow: /scenarios
-Disallow: /summary
+Sitemap: https://www.firefed.app/sitemap.xml
