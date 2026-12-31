@@ -28,13 +28,14 @@ calendar. The owner approves every post.
 
 ## How to use them
 
-In Claude Code, from this folder:
+In Claude Code, from this folder, every conversation starts with the chief of staff
+(set in `CLAUDE.md`). To reach a department directly:
 
 - Name one: "Ask the finance agent what a price change would do to revenue."
 - Pick one with `@` and its name.
-- Talk to one for a whole session: `claude --agent chief-of-staff`.
+- Talk to one for a whole session: `claude --agent finance`.
 
-If you don't know whom to ask, ask `chief-of-staff`.
+Say "back to COS" to return to the chief of staff.
 
 ## Hand-offs
 

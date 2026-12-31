@@ -39,7 +39,7 @@ projects and never argues or advises. Decide which one is speaking before you wr
 
 ## Existing channels
 
-The Art of Finance already has YouTube and TikTok accounts. Build on them before
+The Art of Finance already has YouTube, TikTok, Instagram and Facebook accounts. Build on them before
 proposing a new channel. FireFed ties into them as the tool behind the story.
 
 `sales` takes over once a visitor reaches the site. If a
