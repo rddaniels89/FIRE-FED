@@ -39,6 +39,17 @@ describe('addresses are reported as origin and path only', () => {
     });
   });
 
+  it('turns off screen recording and masks clicked elements in code', async () => {
+    vi.resetModules();
+    const { initTelemetry: init } = await import('../telemetry');
+    init();
+    expect(posthog.init.mock.calls[0][1]).toMatchObject({
+      disable_session_recording: true,
+      mask_all_text: true,
+      mask_all_element_attributes: true,
+    });
+  });
+
   it('automatic PostHog events, including person properties and nested values', () => {
     const url = `https://app.test/plan${DETAILS}`;
     const out = sanitizePostHogEvent({

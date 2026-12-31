@@ -1231,7 +1231,10 @@ function FERSPensionCalc() {
               <div className="text-sm text-slate-600 dark:text-slate-400 space-y-2">
                 <div>• <strong>1.0%</strong> multiplier for most retirements</div>
                 <div>• <strong>1.1%</strong> multiplier if you retire at age 62+ with 20+ years</div>
-                <div>• <strong>Deferred pension</strong> available at MRA (age 57) with 20+ years</div>
+                <div>
+                  • <strong>Deferred pension</strong> available at age 62 with 5+ years, or from your minimum retirement
+                  age (MRA) with 10+ years, usually with a reduction
+                </div>
               </div>
             </div>
           </div>
@@ -1482,14 +1485,21 @@ function FERSPensionCalc() {
                   <div>• Age 62 with 5+ years</div>
                   <div>• Age 60 with 20+ years</div>
                   <div>• MRA with 30+ years</div>
+                  <div>• MRA with 10+ years, reduced*</div>
                 </div>
                 <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-lg">
                   <div className="font-medium text-slate-700 dark:text-slate-300 mb-1">Deferred Retirement</div>
                   <div>• Age 62 with 5+ years</div>
-                  <div>• MRA (57) with 20+ years</div>
-                  <div>• Reduced if under 62</div>
+                  <div>• Age 60 with 20+ years</div>
+                  <div>• MRA with 30+ years</div>
+                  <div>• MRA with 10+ years, reduced*</div>
                 </div>
               </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                * Reduced by 5% for each year the pension starts before age 62. With 20+ years, there is no reduction if
+                it starts at 60 or later. MRA is the minimum retirement age: 55 to 57, depending on your year of birth.
+                Every option needs at least 5 years of civilian service.
+              </p>
             </div>
           </div>
         </div>
