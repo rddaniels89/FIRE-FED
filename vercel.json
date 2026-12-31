@@ -6,5 +6,11 @@
       "permanent": true
     }
   ],
-  "rewrites": [{ "source": "/(.*)", "destination": "/app.html" }]
+  "rewrites": [{ "source": "/(.*)", "destination": "/app.html" }],
+  "crons": [
+    {
+      "path": "/api/health/writes",
+      "schedule": "0 13 * * *"
+    }
+  ]
 }

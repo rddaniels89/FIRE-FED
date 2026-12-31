@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ rows: [], updates: [], selects: 0, failInserts: 0, insertGate: null, user: null }));
 
-vi.mock('../../lib/telemetry', () => ({ trackEvent: vi.fn() }));
+vi.mock('../../lib/telemetry', () => ({ trackEvent: vi.fn(), reportError: vi.fn() }));
 vi.mock('../AuthContext', () => ({
   useAuth: () => ({ user: state.user, isAuthenticated: Boolean(state.user), entitlements: { scenarioLimit: Infinity } }),
 }));
