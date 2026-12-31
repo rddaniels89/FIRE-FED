@@ -38,6 +38,30 @@ describe('age reduction on early routes', () => {
   });
 });
 
+describe('early-route flags when the annuity starts after separation', () => {
+  // Leaves at 50 with 15 years; the ten years until the annuity starts at 60
+  // are not service, so neither early route is open.
+  const leaver = {
+    profile: { separationAge: 50, employeeType: 'law_enforcement', isVeraOffered: true },
+    fers: { yearsOfService: 10, monthsOfService: 0, currentAge: 45 },
+  };
+
+  it('tests service at separation, not at the annuity start', () => {
+    expect(earlyRetirementFlags(leaver, { retirementAge: 60 })).toEqual({
+      isSpecialProvision: false,
+      isVoluntaryEarlyRetirement: false,
+    });
+  });
+
+  it('opens both when the thresholds are met at separation', () => {
+    const met = { ...leaver, fers: { ...leaver.fers, yearsOfService: 15 } };
+    expect(earlyRetirementFlags(met, { retirementAge: 60 })).toEqual({
+      isSpecialProvision: true,
+      isVoluntaryEarlyRetirement: true,
+    });
+  });
+});
+
 describe('the plan and the summary agree', () => {
   const scenario = (profile) =>
     normalizeScenario({

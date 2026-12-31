@@ -151,6 +151,25 @@ describe('a new account', () => {
   });
 });
 
+describe('a slow first save that fails', () => {
+  it('is retried once, however many edits were waiting on it', async () => {
+    let open;
+    state.insertGate = new Promise((resolve) => (open = resolve));
+    state.failInserts = 1;
+    render(tree());
+    await settle();
+    await setSalary(100001);
+    await settle(1500);
+    await setSalary(100002);
+    await settle(1500);
+    open();
+    await settle();
+
+    expect(state.rows).toHaveLength(1);
+    expect(savedSalaries()).toEqual(['100002']);
+  });
+});
+
 describe('editing', () => {
   it('writes a burst of edits once', async () => {
     render(tree());

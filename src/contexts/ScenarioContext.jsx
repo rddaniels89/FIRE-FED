@@ -265,7 +265,7 @@ export const ScenarioProvider = ({ children }) => {
   // The id the database knows a scenario by, waiting for an insert if one is
   // running. Null when the scenario has no row yet.
   const resolveCloudId = async (id) => {
-    await pendingInserts.current.get(id);
+    while (pendingInserts.current.has(id)) await pendingInserts.current.get(id);
     if (unsavedIds.current.has(id)) return null;
     return cloudIds.current.get(id) ?? id;
   };
@@ -273,8 +273,12 @@ export const ScenarioProvider = ({ children }) => {
   // Writes a scenario whether or not its row exists. A failed first save is
   // therefore retried by the next edit.
   const persistScenario = async (scenario) => {
-    const id = await resolveCloudId(scenario.id);
-    return id === null ? insertScenario(scenario) : updateScenarioInSupabase({ ...scenario, id });
+    // Checked again after each wait: several saves can be waiting on one
+    // insert, and if it fails only the first of them may start the retry.
+    while (pendingInserts.current.has(scenario.id)) await pendingInserts.current.get(scenario.id);
+    if (unsavedIds.current.has(scenario.id)) return insertScenario(scenario);
+    const id = cloudIds.current.get(scenario.id) ?? scenario.id;
+    return updateScenarioInSupabase({ ...scenario, id });
   };
 
   const cancelPendingSave = (id) => {

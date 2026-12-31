@@ -22,6 +22,7 @@ import {
   defaultAnnuityStartAge,
   evaluateAllRetirementPaths,
   evaluateRetirementPath,
+  qualifiesForVera,
 } from '../calculations/retirementPaths';
 import { calculateSrs } from '../calculations/srs';
 import { evaluateFehbContinuation } from '../calculations/fehb';
@@ -88,15 +89,18 @@ export function earlyRetirementFlags(scenario, { retirementAge } = {}) {
   const profile = scenario?.profile ?? {};
   const fers = scenario?.fers ?? {};
   const covered = isSpecialProvisionType(profile.employeeType) || Boolean(fers.isSpecialProvision);
-  const coveredYears = serviceAtSeparation({
+  // Both routes are judged on the day of separation. An annuity can start years
+  // later, and those years are neither age nor service toward the test.
+  const separationAge = Math.min(num(profile.separationAge, retirementAge), num(retirementAge));
+  const years = serviceAtSeparation({
     yearsOfService: fers.yearsOfService,
     monthsOfService: fers.monthsOfService,
     currentAge: fers.currentAge,
-    separationAge: retirementAge,
+    separationAge,
   });
   return {
-    isSpecialProvision: covered && evaluateSpecialProvisionEligibility({ age: retirementAge, coveredYears }).isEligible,
-    isVoluntaryEarlyRetirement: Boolean(profile.isVeraOffered),
+    isSpecialProvision: covered && evaluateSpecialProvisionEligibility({ age: separationAge, coveredYears: years }).isEligible,
+    isVoluntaryEarlyRetirement: Boolean(profile.isVeraOffered) && qualifiesForVera({ age: separationAge, yearsOfService: years }),
   };
 }
 
