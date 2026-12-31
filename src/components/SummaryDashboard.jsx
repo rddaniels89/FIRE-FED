@@ -19,10 +19,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import AdvancedAnalyticsPanel from './AdvancedAnalyticsPanel';
 import OptimizationPanel from './OptimizationPanel';
 import { calculateTspTraditionalVsRoth } from '../lib/calculations/tsp';
-import { calculateFersResults, findEarliestFersImmediateRetirementAge } from '../lib/calculations/fers';
+import { findEarliestFersImmediateRetirementAge } from '../lib/calculations/fers';
 import { birthYearFromAgeAndMonths, minimumRetirementAge } from '../lib/calculations/mra';
 import { calculateFireGap } from '../lib/calculations/fire';
-import { calculateSrs } from '../lib/calculations/srs';
 import { FEATURES, hasEntitlement } from '../lib/entitlements';
 import { trackEvent } from '../lib/telemetry';
 import NumberStepper from './NumberStepper';
@@ -30,6 +29,7 @@ import { FileDown, Lock, X } from 'lucide-react';
 import { createRetirementReportPdf } from '../lib/pdf/report';
 import { buildTimeline } from '../lib/projection/timeline';
 import { earlyRetirementFlags } from '../lib/projection/plan';
+import { calculatePensionFromSeparation } from '../lib/projection/pensionFromSeparation';
 import { findFireDate } from '../lib/projection/fireDate';
 import { oneYearDeltas } from '../lib/projection/deltas';
 import { runStressTests } from '../lib/analytics/stressTests';
@@ -124,7 +124,8 @@ function SummaryDashboard() {
       // Load FERS data from scenario
       if (currentScenario.fers) {
         const fersScenario = currentScenario.fers;
-        const fers = calculateFersResults({
+        const { fers, pensionStartAge } = calculatePensionFromSeparation({
+          separationAge: currentScenario.profile?.separationAge,
           yearsOfService: fersScenario.yearsOfService,
           monthsOfService: fersScenario.monthsOfService,
           high3Salary: fersScenario.high3Salary,
@@ -133,7 +134,6 @@ function SummaryDashboard() {
           showComparison: false,
           privateJobSalary: fersScenario.privateJobSalary ?? 0,
           privateJobYears: fersScenario.privateJobYears ?? 0,
-          includeFutureService: true,
           unusedSickLeaveHours: fersScenario.unusedSickLeaveHours ?? 0,
           survivorElection: fersScenario.survivorElection,
           ...earlyRetirementFlags(currentScenario, { retirementAge: fersScenario.retirementAge }),
@@ -145,7 +145,7 @@ function SummaryDashboard() {
           lifetimePension: Math.round(fers.stayFed.lifetimePension),
           yearsOfService: Math.round((fers.projectedYears ?? fers.totalYears) * 10) / 10,
           high3Salary: fersScenario.high3Salary,
-          retirementAge: fersScenario.retirementAge
+          retirementAge: pensionStartAge
         });
       }
       
@@ -346,21 +346,25 @@ function SummaryDashboard() {
         mra: mraLocal,
       });
 
-      const pensionStartAge = Number(currentScenario?.fers?.retirementAge ?? pensionData.retirementAge ?? tspData.retirementAge);
+      const requestedStartAge = Number(currentScenario?.fers?.retirementAge ?? pensionData.retirementAge ?? tspData.retirementAge);
 
-      const fersResults = calculateFersResults({
+      // Also the bridge income between retiring and 62. Without it the gap
+      // calculation understates early income and hides the drop when the
+      // supplement stops.
+      const { fers: fersResults, srs: srsLocal, pensionStartAge } = calculatePensionFromSeparation({
+        separationAge: currentScenario?.profile?.separationAge,
+        socialSecurityAt62Monthly: currentScenario?.fers?.socialSecurityAt62Monthly ?? 0,
         yearsOfService: currentScenario?.fers?.yearsOfService,
         monthsOfService: currentScenario?.fers?.monthsOfService,
         high3Salary: currentScenario?.fers?.high3Salary,
         currentAge: currentScenario?.fers?.currentAge,
-        retirementAge: pensionStartAge,
+        retirementAge: requestedStartAge,
         showComparison: false,
-        includeFutureService: true,
         retirementEndAge: pensionEndAgeLocal,
         mra: mraLocal,
         unusedSickLeaveHours: currentScenario?.fers?.unusedSickLeaveHours ?? 0,
         survivorElection: currentScenario?.fers?.survivorElection,
-        ...earlyRetirementFlags(currentScenario, { retirementAge: pensionStartAge }),
+        ...earlyRetirementFlags(currentScenario, { retirementAge: requestedStartAge }),
       });
 
       const ssLocal = currentScenario?.summary?.socialSecurity ?? {};
@@ -373,14 +377,6 @@ function SummaryDashboard() {
         ssModeLocal === 'estimate' && tspSalaryLocal > 0 ? (tspSalaryLocal * (ssPctLocal / 100)) / 12 : 0;
       const ssMonthlyLocal =
         ssModeLocal === 'manual' ? ssManualMonthlyLocal : ssModeLocal === 'estimate' ? ssEstimatedMonthlyLocal : 0;
-
-      // Bridge income between retiring and 62. Without it the gap calculation
-      // understates early income and hides the drop when the supplement stops.
-      const srsLocal = calculateSrs({
-        retirementAge: pensionStartAge,
-        creditableYearsOfService: fersResults.service.eligibilityYears,
-        socialSecurityAt62Monthly: currentScenario?.fers?.socialSecurityAt62Monthly ?? 0,
-      });
 
       const fireGap = calculateFireGap({
         tspProjectedBalance: tspData.projectedBalance,

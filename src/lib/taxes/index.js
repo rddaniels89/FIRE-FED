@@ -59,9 +59,10 @@ function nonNegative(value) {
  * FICA on wages: Social Security up to the wage base plus Medicare on all
  * wages. The 0.9% Additional Medicare Tax above $200k/$250k is ignored.
  */
-export function estimateFicaTax({ wages = 0, year = CURRENT_PARAMETER_YEAR } = {}) {
+export function estimateFicaTax({ wages = 0, year = CURRENT_PARAMETER_YEAR, indexFactor = 1 } = {}) {
   const params = getAnnualParameters(year);
-  const { socialSecurityRate, socialSecurityWageBase, medicareRate } = params.federalTax.fica;
+  const { socialSecurityRate, medicareRate } = params.federalTax.fica;
+  const socialSecurityWageBase = params.federalTax.fica.socialSecurityWageBase * indexFactor;
   const pay = nonNegative(wages);
 
   const socialSecurityWages = Math.min(pay, socialSecurityWageBase);
@@ -86,6 +87,9 @@ export function estimateFicaTax({ wages = 0, year = CURRENT_PARAMETER_YEAR } = {
  * `state` is a preset object from STATE_TAX_PRESETS, a two-letter code, or
  * null/undefined for no state tax.
  *
+ * `indexFactor` raises the IRS-indexed figures for a projection past the last
+ * published year; see federalIncomeTax.js.
+ *
  * `grossIncome` is the taxable universe — ordinary + capital gains + gross
  * Social Security — and is what `effectiveRate` is measured against. Roth
  * withdrawals are tax-free, so they are excluded from it and echoed back as
@@ -98,6 +102,7 @@ export function calculateHouseholdTaxes({
   income = {},
   state = null,
   itemizedDeductions = 0,
+  indexFactor = 1,
 } = {}) {
   const {
     wages = 0,
@@ -137,6 +142,7 @@ export function calculateHouseholdTaxes({
     socialSecurityBenefits: benefits,
     ages,
     itemizedDeductions,
+    indexFactor,
   });
 
   const stateResult = state

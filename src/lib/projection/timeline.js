@@ -40,7 +40,6 @@ import {
   calculateSeppAnnualPayment,
   isConversionSeasoned,
   isRothQualified,
-  isTraditionalPenaltyFree,
   seppEndAge,
 } from '../calculations/tspAccess';
 import { calculateHouseholdTaxes, estimateFicaTax, roomInBracket } from '../taxes';
@@ -270,6 +269,9 @@ export function buildTimeline(scenario, options = {}) {
     const year = asOfYear + i;
     const isWorking = age < separationAge;
     const deflator = Math.pow(1 + inflation, i);
+    // The IRS indexes brackets every year, so years past the last published
+    // figures raise them with the scenario's inflation.
+    const taxIndex = Math.pow(1 + inflation, Math.max(0, year - CURRENT_PARAMETER_YEAR));
     const spouseAge = spouse?.enabled ? num(spouse.currentAge) + i : null;
 
     // ---------- Income ----------
@@ -420,7 +422,8 @@ export function buildTimeline(scenario, options = {}) {
       fehbOutcome,
       isAnnuityPaying: annuityStartAge != null && age >= annuityStartAge,
       isEmployed: isWorking,
-      magiTwoYearsPrior: magiByAge[age - 2] ?? 0,
+      // IRMAA tiers are indexed too, so MAGI is read against them in the money of the published tiers.
+      magiTwoYearsPrior: (magiByAge[age - 2] ?? 0) / taxIndex,
       filingStatus,
       includeIrmaa: Boolean(healthcare.includeIrmaa),
       coverageCost: primaryCoverage,
@@ -466,9 +469,10 @@ export function buildTimeline(scenario, options = {}) {
       const nonQualifiedRoth = isRothQualified({ age, firstRothContributionAge }) ? 0 : w.rothEarnings;
       // Tax-exempt combat-zone basis comes back pro rata with every traditional withdrawal.
       exemptDraw = taxExemptBasis > 0 ? splitTraditionalWithdrawal({ amount: w.traditional, traditionalTaxable: Math.max(0, traditional - taxExemptBasis), traditionalTaxExemptBasis: taxExemptBasis }).taxExempt : 0;
-      fica = (primaryFicaWages > 0 ? estimateFicaTax({ wages: primaryFicaWages }).totalTax : 0) + (spouseFicaWages > 0 ? estimateFicaTax({ wages: spouseFicaWages }).totalTax : 0);
+      fica = (primaryFicaWages > 0 ? estimateFicaTax({ wages: primaryFicaWages, indexFactor: taxIndex }).totalTax : 0) + (spouseFicaWages > 0 ? estimateFicaTax({ wages: spouseFicaWages, indexFactor: taxIndex }).totalTax : 0);
       taxResult = calculateHouseholdTaxes({
-        year: CURRENT_PARAMETER_YEAR,
+        year: Math.max(year, CURRENT_PARAMETER_YEAR),
+        indexFactor: taxIndex,
         filingStatus,
         ages: spouse?.enabled ? [age, spouseAge] : [age],
         income: {
@@ -521,7 +525,8 @@ export function buildTimeline(scenario, options = {}) {
         if (need > 0 && traditional - seppDraw > 0) {
           const take = Math.min(need, traditional - seppDraw);
           w.traditional += take; need -= take;
-          if (!isTraditionalPenaltyFree({ age, separationAge, isSpecialProvision: plan.isSpecialProvision, seppActive })) {
+          // Only the scheduled 72(t) payment is exempt; anything on top of it is not.
+          if (age < plan.tspAccess.traditionalPenaltyFreeAge) {
             penalties += take * EARLY_WITHDRAWAL_PENALTY_RATE;
           }
         }
@@ -539,7 +544,7 @@ export function buildTimeline(scenario, options = {}) {
       if (rothConversionEnabled && !isWorking && traditional - w.traditional > 0 && age < 73) {
         const taxable0 = taxResult.federal?.taxableIncome ?? 0;
         let room = 0;
-        try { room = roomInBracket({ filingStatus, taxableIncome: taxable0, targetRate: rothTargetRate }); } catch { room = 0; }
+        try { room = roomInBracket({ filingStatus, taxableIncome: taxable0, targetRate: rothTargetRate, indexFactor: taxIndex }); } catch { room = 0; }
         if (Number.isFinite(room) && room > 0) conversionThisYear = Math.min(room, traditional - w.traditional);
       }
     }

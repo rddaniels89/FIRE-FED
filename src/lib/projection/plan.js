@@ -357,7 +357,9 @@ export function resolveRetirementPlan(scenario, options = {}) {
           creditableYearsOfService: eligibilityYears,
           // The supplement is prorated on civilian FERS service only.
           civilianYearsOfService: civilianYears,
-          socialSecurityAt62Monthly: socialSecurity.monthlyAt62,
+          // The estimate is in today's money. OPM computes the supplement when
+          // you leave and never raises it, so it grows only to separation.
+          socialSecurityAt62Monthly: socialSecurity.monthlyAt62 * Math.pow(1 + inflation, Math.max(0, separationAge - currentAge)),
           mra,
           isVoluntaryEarlyRetirement: path === RETIREMENT_PATHS.VERA,
           isDiscontinuedService: Boolean(profile.isDiscontinuedService),
@@ -380,7 +382,7 @@ export function resolveRetirementPlan(scenario, options = {}) {
     annuityStartAge,
   });
 
-  const tspAccess = describeTspAccess({ separationAge, isSpecialProvision });
+  const tspAccess = describeTspAccess({ separationAge, isSpecialProvision, yearsOfService: civilianYears });
 
   const refund = takeRefund
     ? calculateFersRefund({

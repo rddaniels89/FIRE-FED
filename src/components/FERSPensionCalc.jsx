@@ -182,7 +182,9 @@ function FERSPensionCalc() {
         monthsOfService: String(fers.monthsOfService || 0),
         high3Salary: String(fers.high3Salary || 85000),
         currentAge: String(fers.currentAge || 42),
-        retirementAge: String(fers.retirementAge || 62),
+        // This page's age is when you leave. The legacy mirror holds the pension
+        // start, which is later when the plan sets one.
+        retirementAge: String(currentScenario.profile?.separationAge || fers.retirementAge || 62),
         showComparison: fers.showComparison || false,
         privateJobSalary: String(fers.privateJobSalary || 95000),
         privateJobYears: String(fers.privateJobYears || 20),
@@ -221,8 +223,10 @@ function FERSPensionCalc() {
           // only that would move the plan's annuity start age and leave its
           // separation age behind. Write the separation mirror too, which makes
           // the plan take the annuity start from the path default.
+          const ageUnchanged = parsed.retirementAge === currentScenario.profile?.separationAge;
           updateCurrentScenario({
-            fers: parsed,
+            // Leave a chosen pension start alone unless the user moved the age here.
+            fers: ageUnchanged ? { ...parsed, retirementAge: currentScenario.fers?.retirementAge ?? parsed.retirementAge } : parsed,
             fire: { desiredFireAge: parsed.retirementAge }
           });
         }

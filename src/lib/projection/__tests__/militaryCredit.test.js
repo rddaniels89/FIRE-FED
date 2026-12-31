@@ -72,7 +72,8 @@ describe('case 19: military credit changes the MRA+30 door', () => {
   it('case 22: pays the supplement, prorated on the 26 civilian years and not the 30', () => {
     const p = withCredit();
     expect(p.srs.isEligible).toBe(true);
-    expect(p.srs.monthly).toBeCloseTo((p.socialSecurity.monthlyAt62 * 26) / 40, 6);
+    // Grown at 2.5% inflation to the day of separation, then level.
+    expect(p.srs.monthly).toBeCloseTo((p.socialSecurity.monthlyAt62 * 1.025 ** (p.separationAge - p.currentAge) * 26) / 40, 6);
     expect(codes(p)).toContain(ISSUE_CODES.MIL_SRS_EXCLUSION);
     expect(without().srs.isEligible).toBe(false);
   });
@@ -219,7 +220,7 @@ describe('invariants (spec §14.2)', () => {
     for (const c of cases) {
       const b = resolveRetirementPlan(scenario({ ...c, military: paid([c.period]) }), AS_OF);
       if (!b.srs.isEligible) continue;
-      expect(b.srs.monthly).toBeCloseTo((b.socialSecurity.monthlyAt62 * Math.round(b.service.civilianYears)) / 40, 6);
+      expect(b.srs.monthly).toBeCloseTo((b.socialSecurity.monthlyAt62 * 1.025 ** Math.max(0, b.separationAge - b.currentAge) * Math.round(b.service.civilianYears)) / 40, 6);
     }
   });
 

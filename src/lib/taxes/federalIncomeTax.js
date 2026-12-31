@@ -61,10 +61,24 @@ function ceiling(bracket) {
   return bracket.upTo === null || bracket.upTo === undefined ? Infinity : bracket.upTo;
 }
 
-function getFederalTaxParameters(year, filingStatus) {
+/**
+ * `indexFactor` raises the figures the IRS indexes each year (brackets, the
+ * standard deduction and its age-65 addition, capital-gain ceilings) for a
+ * projection past the last published year. 1 means the published figures. The
+ * statutory amounts, meaning the Social Security provisional-income thresholds
+ * and the senior bonus, are not indexed by law and never take it.
+ */
+function indexed(amount, indexFactor) {
+  return amount * indexFactor;
+}
+
+function getFederalTaxParameters(year, filingStatus, indexFactor = 1) {
   const params = getAnnualParameters(year);
-  const bracketList = params.federalTax.brackets[filingStatus];
-  if (!bracketList) throw new Error(`Unknown filing status: ${filingStatus}`);
+  const published = params.federalTax.brackets[filingStatus];
+  if (!published) throw new Error(`Unknown filing status: ${filingStatus}`);
+  const bracketList = indexFactor === 1
+    ? published
+    : published.map((b) => (ceiling(b) === Infinity ? b : { ...b, upTo: indexed(b.upTo, indexFactor) }));
   return { params, bracketList };
 }
 
@@ -79,12 +93,13 @@ export function countSeniors({ ages = [], filingStatus = 'single' } = {}) {
  * Standard deduction including the age-65 additional amounts. Blindness is
  * not modelled.
  */
-export function calculateStandardDeduction({ year = CURRENT_PARAMETER_YEAR, filingStatus = 'single', ages = [] } = {}) {
+export function calculateStandardDeduction({ year = CURRENT_PARAMETER_YEAR, filingStatus = 'single', ages = [], indexFactor = 1 } = {}) {
   const { federalTax } = getAnnualParameters(year);
-  const base = federalTax.standardDeduction[filingStatus];
-  if (base === undefined) throw new Error(`Unknown filing status: ${filingStatus}`);
+  const published = federalTax.standardDeduction[filingStatus];
+  if (published === undefined) throw new Error(`Unknown filing status: ${filingStatus}`);
+  const base = indexed(published, indexFactor);
   const seniors = countSeniors({ ages, filingStatus });
-  const additional = seniors * federalTax.additionalStandardDeductionAge65[filingStatus];
+  const additional = seniors * indexed(federalTax.additionalStandardDeductionAge65[filingStatus], indexFactor);
   return { base, seniors, additional, total: base + additional };
 }
 
@@ -119,8 +134,8 @@ export function calculateSeniorBonusDeduction({
  * Tax on ordinary taxable income by stacking through the brackets, with a
  * per-bracket breakdown.
  */
-export function calculateOrdinaryTax({ year = CURRENT_PARAMETER_YEAR, filingStatus = 'single', taxableIncome = 0 } = {}) {
-  const { bracketList } = getFederalTaxParameters(year, filingStatus);
+export function calculateOrdinaryTax({ year = CURRENT_PARAMETER_YEAR, filingStatus = 'single', taxableIncome = 0, indexFactor = 1 } = {}) {
+  const { bracketList } = getFederalTaxParameters(year, filingStatus, indexFactor);
   const income = nonNegative(taxableIncome);
 
   const breakdown = [];
@@ -141,8 +156,8 @@ export function calculateOrdinaryTax({ year = CURRENT_PARAMETER_YEAR, filingStat
 }
 
 /** Rate the next dollar of ordinary taxable income would be taxed at. */
-export function marginalRateForTaxableIncome({ year = CURRENT_PARAMETER_YEAR, filingStatus = 'single', taxableIncome = 0 } = {}) {
-  const { bracketList } = getFederalTaxParameters(year, filingStatus);
+export function marginalRateForTaxableIncome({ year = CURRENT_PARAMETER_YEAR, filingStatus = 'single', taxableIncome = 0, indexFactor = 1 } = {}) {
+  const { bracketList } = getFederalTaxParameters(year, filingStatus, indexFactor);
   const income = nonNegative(taxableIncome);
   const bracket = bracketList.find((b) => income < ceiling(b)) ?? bracketList[bracketList.length - 1];
   return bracket.rate;
@@ -154,8 +169,8 @@ export function marginalRateForTaxableIncome({ year = CURRENT_PARAMETER_YEAR, fi
  * bracket. A Roth-conversion planner asks "how much can I convert and stay in
  * the 12% bracket?" — this is that number.
  */
-export function roomInBracket({ year = CURRENT_PARAMETER_YEAR, filingStatus = 'single', taxableIncome = 0, targetRate } = {}) {
-  const { bracketList } = getFederalTaxParameters(year, filingStatus);
+export function roomInBracket({ year = CURRENT_PARAMETER_YEAR, filingStatus = 'single', taxableIncome = 0, targetRate, indexFactor = 1 } = {}) {
+  const { bracketList } = getFederalTaxParameters(year, filingStatus, indexFactor);
   const rate = num(targetRate, NaN);
   const bracket = bracketList.find((b) => Math.abs(b.rate - rate) < 1e-9);
   if (!bracket) throw new Error(`No ${targetRate} bracket for ${filingStatus} in ${year}`);
@@ -174,13 +189,14 @@ export function calculateCapitalGainsTax({
   filingStatus = 'single',
   ordinaryTaxable = 0,
   gains = 0,
+  indexFactor = 1,
 } = {}) {
   const thresholds = getAnnualParameters(year).capitalGains[filingStatus];
   if (!thresholds) throw new Error(`Unknown filing status: ${filingStatus}`);
 
   const floorIncome = nonNegative(ordinaryTaxable);
   const gainAmount = nonNegative(gains);
-  const ceilings = [thresholds.zeroRateUpTo, thresholds.fifteenRateUpTo, Infinity];
+  const ceilings = [indexed(thresholds.zeroRateUpTo, indexFactor), indexed(thresholds.fifteenRateUpTo, indexFactor), Infinity];
 
   const breakdown = [];
   let tax = 0;
@@ -216,6 +232,7 @@ export function calculateFederalIncomeTax({
   socialSecurityBenefits = 0,
   ages = [],
   itemizedDeductions = 0,
+  indexFactor = 1,
 } = {}) {
   const { params } = getFederalTaxParameters(year, filingStatus);
 
@@ -235,7 +252,7 @@ export function calculateFederalIncomeTax({
   const agi = ordinary + gains + taxableSocialSecurity;
   const grossIncome = ordinary + gains + benefits;
 
-  const standard = calculateStandardDeduction({ year, filingStatus, ages });
+  const standard = calculateStandardDeduction({ year, filingStatus, ages, indexFactor });
   const seniorBonus = calculateSeniorBonusDeduction({ year, filingStatus, ages, magi: agi });
   const usesItemized = itemized > standard.total;
   const deduction = (usesItemized ? itemized : standard.total) + seniorBonus;
@@ -245,18 +262,19 @@ export function calculateFederalIncomeTax({
   const taxableGains = Math.min(gains, taxableIncome);
   const taxableOrdinary = taxableIncome - taxableGains;
 
-  const ordinaryResult = calculateOrdinaryTax({ year, filingStatus, taxableIncome: taxableOrdinary });
+  const ordinaryResult = calculateOrdinaryTax({ year, filingStatus, taxableIncome: taxableOrdinary, indexFactor });
   const gainsResult = calculateCapitalGainsTax({
     year,
     filingStatus,
     ordinaryTaxable: taxableOrdinary,
     gains: taxableGains,
+    indexFactor,
   });
 
   const totalTax = ordinaryResult.tax + gainsResult.tax;
   const marginalOrdinaryRate = agi < deduction
     ? 0
-    : marginalRateForTaxableIncome({ year, filingStatus, taxableIncome: taxableOrdinary });
+    : marginalRateForTaxableIncome({ year, filingStatus, taxableIncome: taxableOrdinary, indexFactor });
 
   return {
     filingStatus,
