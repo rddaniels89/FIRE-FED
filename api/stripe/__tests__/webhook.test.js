@@ -1,6 +1,6 @@
 /* eslint-env node */
-import { describe, it, expect } from 'vitest';
-import { upsertSubscriptionRow } from '../webhook.js';
+import { describe, it, expect, vi } from 'vitest';
+import { syncSubscriptionFromStripe, upsertSubscriptionRow } from '../webhook.js';
 
 /** Minimal stand-in for the supabase-js admin client's upsert chain. */
 function stubSupabase(result) {
@@ -63,5 +63,24 @@ describe('upsertSubscriptionRow', () => {
   it('resolves quietly when the write succeeds', async () => {
     const supabase = stubSupabase({ data: [row], error: null });
     await expect(upsertSubscriptionRow(supabase, row)).resolves.toBeUndefined();
+  });
+});
+
+describe('syncSubscriptionFromStripe', () => {
+  const sync = (code) =>
+    syncSubscriptionFromStripe({
+      supabaseAdmin: stubSupabase({ data: null, error: { code } }),
+      sub: { id: 'sub_123', status: 'canceled', customer: 'cus_123' },
+      userId: row.user_id,
+    });
+
+  // Otherwise Stripe would retry the cancellation of a deleted account for days.
+  it('accepts an event for an account that has been deleted', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(sync('23503')).resolves.toBeUndefined();
+  });
+
+  it('still fails on any other rejected write, so Stripe retries', async () => {
+    await expect(sync('42501')).rejects.toMatchObject({ code: '42501' });
   });
 });
