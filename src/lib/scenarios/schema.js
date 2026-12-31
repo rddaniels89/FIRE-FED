@@ -35,6 +35,7 @@ import {
 } from '../calculations/contributionLimits';
 import { DEFAULT_MRA, FERS_HIRE_COHORTS, SURVIVOR_ELECTIONS } from '../calculations/fers';
 import { ANNUAL_PARAMETERS, CURRENT_PARAMETER_YEAR, FILING_STATUSES } from '../calculations/annualParameters';
+import { refreshStatePreset } from '../taxes/stateIncomeTax';
 import { MILITARY_RULES_VERSION } from '../military/status';
 import { createServicePeriod, normalizeMilitaryServicePeriods } from '../military/servicePeriods';
 
@@ -703,6 +704,7 @@ export function normalizeScenario(scenario) {
   }
   merged.profile = sanitizeProfile(merged.profile);
   merged.tsp = refreshTspLimits(merged.tsp);
+  merged.taxes = { ...merged.taxes, state: refreshStatePreset(merged.taxes?.state) };
   merged.schemaVersion = SCENARIO_SCHEMA_VERSION;
 
   return applyProfileMirrors(merged);

@@ -467,6 +467,7 @@ const RULE_LIST = [
   }),
   rule({
     id: 'tax.state',
+    ...VERIFIED_2027,
     category: 'tax',
     title: 'State income tax',
     formula:
@@ -474,7 +475,7 @@ const RULE_LIST = [
     plainEnglish:
       'Each state is reduced to one effective rate plus whether it exempts a FERS annuity, exempts Social Security, or allows a pension exclusion. This is a planning approximation, not a bracket walk.',
     source: { name: 'Tax Foundation — state individual income tax rates', url: 'https://taxfoundation.org/data/all/state/state-income-tax-rates/' },
-    verifiedAgainst: 'Tax Foundation 2026 rates; NARFE state tax roundup for federal annuity treatment',
+    verifiedAgainst: 'Tax year 2027 rate changes per citetax.com and mappr.co, checked 2026-12-31; Tax Foundation 2026 rates; NARFE state tax roundup for federal annuity treatment',
     inputs: ['taxes.state.code', 'taxes.state.rate', 'taxes.state.exemptsFederalPension', 'taxes.state.exemptsSocialSecurity', 'taxes.state.pensionExclusion'],
     caveats: ['Presets must be verified against each state\'s current-year instructions; several states are mid-way through multi-year rate cuts.', 'Local income taxes are not modelled.'],
   }),
@@ -713,15 +714,15 @@ const RULE_LIST = [
   }),
   rule({
     id: 'military.va_estimate',
-    lastVerified: '2026-09-20',
+    lastVerified: '2026-12-30',
     category: 'military',
     title: 'VA compensation from the rate table',
-    formula: 'Monthly = base rate for the rating and dependent set (veteran alone; with spouse; with one or two parents; with one child) + per-child add-ons for further children under 18 and children over 18 in school + the spouse aid-and-attendance add-on. Rates effective 1 December 2025.',
+    formula: 'Monthly = base rate for the rating and dependent set (veteran alone; with spouse; with one or two parents; with one child) + per-child add-ons for further children under 18 and children over 18 in school + the spouse aid-and-attendance add-on. Rates effective 1 December 2026.',
     plainEnglish:
       'If you know your rating and dependents but not your monthly amount, FireFed reads the current VA table so you have a planning figure. It is labelled an estimate until you enter the amount from your award letter. FireFed never estimates a rating.',
     source: { name: 'VA — veteran disability compensation rates', url: 'https://www.va.gov/disability/compensation-rates/veteran-rates/' },
     statute: '38 U.S.C. 1114, 1115',
-    verifiedAgainst: 'va.gov rate tables retrieved 2026-09-20 (effective 2025-12-01); src/lib/military/vaCompensationRates.js',
+    verifiedAgainst: 'va.gov rate tables retrieved 2026-12-30 (effective 2026-12-01); src/lib/military/vaCompensationRates.js',
     inputs: ['military.incomeStreams[].vaEstimate.rating', 'military.incomeStreams[].vaEstimate.spouse', 'military.incomeStreams[].vaEstimate.childrenUnder18', 'military.incomeStreams[].vaEstimate.parents'],
     caveats: [
       'Special monthly compensation, individual unemployability, and the veteran\'s own aid-and-attendance or housebound amounts are not modelled; enter the official amount.',
@@ -990,7 +991,7 @@ const RULE_LIST = [
       'Each person in the household can have different coverage in the same month, and it can change over time. FireFed adds up the cost of the coverage you confirm for each person. When a combination breaks a current rule, it stops and says so rather than picking a plan for you. It never declares anyone eligible.',
     source: { name: 'TRICARE: Eligibility', url: 'https://tricare.mil/Plans/Eligibility' },
     statute: '10 U.S.C. 1076d, 1076e, 1086(d), 1145; 38 U.S.C. 1781; Pub. L. 116-92 §701',
-    verifiedAgainst: 'Statute text for each rule; TRICARE plan pages. The premium table holds the 2025 published amounts pending 2026 verification',
+    verifiedAgainst: 'Statute text for each rule; TRICARE plan pages. The premium table holds the 2027 published amounts',
     inputs: ['military.coverage[]', 'healthcare.premiumGrowthPercent', 'household.spouse.isFederal'],
     caveats: ['Costs are compared, not ranked; geographic and network limits are not modeled.', 'VA health care is an out-of-pocket entry, not a plan FireFed declares adequate.'],
   }),
