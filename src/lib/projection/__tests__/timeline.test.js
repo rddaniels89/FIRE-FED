@@ -177,12 +177,15 @@ describe('the timeline', () => {
     expect(at60.penalties).toBe(0);
   });
 
-  it('a 72(t) schedule removes the penalty', () => {
+  it('a 72(t) schedule removes the penalty on the scheduled payment only', () => {
     const s = applyScenarioUpdates(base(), { profile: { separationAge: 50 }, fire: { monthlyFireIncomeGoal: 7000 } });
     const t = buildTimeline(s, { strategies: { sepp: { enabled: true } } });
     const at52 = t.rows.find((r) => r.age === 52);
     expect(at52.withdrawals.sepp).toBeGreaterThan(0);
-    expect(at52.penalties).toBe(0);
+    // $7,000 a month needs more than the schedule pays; the rest still owes 10%.
+    const beyondSchedule = at52.withdrawals.traditional - at52.withdrawals.sepp;
+    expect(beyondSchedule).toBeGreaterThan(0);
+    expect(at52.penalties).toBeCloseTo((beyondSchedule + at52.withdrawals.rothEarnings) * 0.1, 0);
     expect(t.summary.cumulativePenalties).toBeLessThan(buildTimeline(s).summary.cumulativePenalties);
   });
 

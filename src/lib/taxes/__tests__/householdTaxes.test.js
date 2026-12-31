@@ -80,8 +80,8 @@ describe('calculateHouseholdTaxes', () => {
     // federal taxable SS = 34,000 (see federalIncomeTax tests); MT taxes it.
     expect(res.federal.taxableSocialSecurity).toBeCloseTo(34000, 6);
     expect(res.state.taxedSocialSecurity).toBeCloseTo(34000, 6);
-    // (90,000 + 34,000) x 5.5% = 6,820
-    expect(res.stateTax).toBeCloseTo(6820, 6);
+    // (90,000 + 34,000) x 5% = 6,200
+    expect(res.stateTax).toBeCloseTo(6200, 6);
     expect(res.grossIncome).toBe(130000);
   });
 

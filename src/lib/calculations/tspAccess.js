@@ -5,7 +5,8 @@
  * that open on different dates:
  *
  *   Separation in or after the year you turn 55   penalty-free from separation
- *   (50 for special provision employees)           IRC 72(t)(2)(A)(v), (t)(10)
+ *   (50, or 25 years of service at any age, for    IRC 72(t)(2)(A)(v), (t)(10)
+ *   special provision employees)
  *   Otherwise                                      penalty-free from 59½
  *   72(t) SEPP                                     penalty-free at any age, for a
  *                                                  fixed schedule lasting the longer
@@ -30,6 +31,8 @@ export const EARLY_WITHDRAWAL_PENALTY_RATE = 0.1;
 export const PENALTY_FREE_AGE = 59.5;
 export const SEPARATION_YEAR_AGE_RULE = 55;
 export const SEPARATION_YEAR_AGE_RULE_PUBLIC_SAFETY = 50;
+/** SECURE 2.0 sec. 329: public safety employees with 25 years under the plan, whatever their age. */
+export const PUBLIC_SAFETY_SERVICE_YEARS = 25;
 export const ROTH_SEASONING_YEARS = 5;
 export const SEPP_MINIMUM_YEARS = 5;
 
@@ -45,17 +48,18 @@ const num = (v, fallback = 0) => {
  * FireFed stores ages rather than dates, so separating at 55 or later is used
  * as the test and the year-of-turning-55 edge is noted for the user.
  */
-export function traditionalPenaltyFreeAge({ separationAge, isSpecialProvision = false } = {}) {
+export function traditionalPenaltyFreeAge({ separationAge, isSpecialProvision = false, yearsOfService = 0 } = {}) {
   const sep = num(separationAge);
   const threshold = isSpecialProvision ? SEPARATION_YEAR_AGE_RULE_PUBLIC_SAFETY : SEPARATION_YEAR_AGE_RULE;
   if (sep >= threshold) return sep;
+  if (isSpecialProvision && num(yearsOfService) >= PUBLIC_SAFETY_SERVICE_YEARS) return sep;
   return PENALTY_FREE_AGE;
 }
 
-/** Whether a Traditional withdrawal at `age` is penalty-free. */
-export function isTraditionalPenaltyFree({ age, separationAge, isSpecialProvision = false, seppActive = false } = {}) {
+/** Whether a Traditional withdrawal at `age` is penalty-free. `seppActive` covers the scheduled payment only. */
+export function isTraditionalPenaltyFree({ age, separationAge, isSpecialProvision = false, yearsOfService = 0, seppActive = false } = {}) {
   if (seppActive) return true;
-  return num(age) >= traditionalPenaltyFreeAge({ separationAge, isSpecialProvision });
+  return num(age) >= traditionalPenaltyFreeAge({ separationAge, isSpecialProvision, yearsOfService });
 }
 
 /**
@@ -122,10 +126,11 @@ export function calculateSeppAnnualPayment({ balance, startAge, interestRate = 0
 export function describeTspAccess({
   separationAge,
   isSpecialProvision = false,
+  yearsOfService = 0,
   firstRothContributionAge = null,
 } = {}) {
   const sep = num(separationAge);
-  const traditionalFrom = traditionalPenaltyFreeAge({ separationAge: sep, isSpecialProvision });
+  const traditionalFrom = traditionalPenaltyFreeAge({ separationAge: sep, isSpecialProvision, yearsOfService });
   const usesSeparationRule = traditionalFrom === sep && sep < PENALTY_FREE_AGE;
   const rothEarningsFrom =
     firstRothContributionAge == null
@@ -143,8 +148,10 @@ export function describeTspAccess({
     seppEndAgeIfStartedAtSeparation: seppEndAge({ startAge: sep }),
     notes: [
       usesSeparationRule
-        ? `Separating at ${sep} — in or after the year you turn ${
-            isSpecialProvision ? SEPARATION_YEAR_AGE_RULE_PUBLIC_SAFETY : SEPARATION_YEAR_AGE_RULE
+        ? `Separating at ${sep} — ${
+            isSpecialProvision && sep < SEPARATION_YEAR_AGE_RULE_PUBLIC_SAFETY
+              ? `with ${PUBLIC_SAFETY_SERVICE_YEARS} or more years of covered service`
+              : `in or after the year you turn ${isSpecialProvision ? SEPARATION_YEAR_AGE_RULE_PUBLIC_SAFETY : SEPARATION_YEAR_AGE_RULE}`
           } — makes Traditional TSP withdrawals penalty-free immediately.`
         : sep < PENALTY_FREE_AGE
           ? `Separating at ${sep} leaves Traditional TSP behind a 10% penalty until 59½: a ${(

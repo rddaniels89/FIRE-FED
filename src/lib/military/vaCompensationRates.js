@@ -8,8 +8,8 @@
  * about what rating anyone should have; FireFed does not estimate ratings,
  * conditions, effective dates, or claims.
  *
- * Rates effective 1 December 2025 (the 2026 COLA), transcribed from va.gov on
- * 2026-09-20:
+ * Rates effective 1 December 2026 (the 2027 COLA), transcribed from va.gov on
+ * 2026-12-30:
  *   https://www.va.gov/disability/compensation-rates/veteran-rates/
  *   https://www.va.gov/family-and-caregiver-benefits/survivor-compensation/dependency-indemnity-compensation/survivor-rates/
  *
@@ -18,11 +18,11 @@
  * a user with those enters the official amount.
  */
 
-export const VA_RATES_EFFECTIVE_DATE = '2025-12-01';
+export const VA_RATES_EFFECTIVE_DATE = '2026-12-01';
 export const VA_RATES_SOURCE = 'https://www.va.gov/disability/compensation-rates/veteran-rates/';
 
 /** 10% and 20%: no dependent additions. */
-const LOW_RATINGS = Object.freeze({ 10: 180.42, 20: 356.66 });
+const LOW_RATINGS = Object.freeze({ 10: 186.92, 20: 369.5 });
 
 /**
  * Monthly base by rating for each dependent configuration. Keys are
@@ -31,26 +31,26 @@ const LOW_RATINGS = Object.freeze({ 10: 180.42, 20: 356.66 });
  * children and children in school are add-ons.
  */
 const BASE = Object.freeze({
-  30: Object.freeze({ '0p': 552.47, s0p: 617.47, s1p: 669.47, s2p: 721.47, '1p': 604.47, '2p': 656.47, '0pc': 596.47, s0pc: 666.47, s1pc: 718.47, s2pc: 770.47, '1pc': 648.47, '2pc': 700.47 }),
-  40: Object.freeze({ '0p': 795.84, s0p: 882.84, s1p: 952.84, s2p: 1022.84, '1p': 865.84, '2p': 935.84, '0pc': 853.84, s0pc: 947.84, s1pc: 1017.84, s2pc: 1087.84, '1pc': 923.84, '2pc': 993.84 }),
-  50: Object.freeze({ '0p': 1132.9, s0p: 1241.9, s1p: 1329.9, s2p: 1417.9, '1p': 1220.9, '2p': 1308.9, '0pc': 1205.9, s0pc: 1322.9, s1pc: 1410.9, s2pc: 1498.9, '1pc': 1293.9, '2pc': 1381.9 }),
-  60: Object.freeze({ '0p': 1435.02, s0p: 1566.02, s1p: 1671.02, s2p: 1776.02, '1p': 1540.02, '2p': 1645.02, '0pc': 1523.02, s0pc: 1663.02, s1pc: 1768.02, s2pc: 1873.02, '1pc': 1628.02, '2pc': 1733.02 }),
-  70: Object.freeze({ '0p': 1808.45, s0p: 1961.45, s1p: 2084.45, s2p: 2207.45, '1p': 1931.45, '2p': 2054.45, '0pc': 1910.45, s0pc: 2074.45, s1pc: 2197.45, s2pc: 2320.45, '1pc': 2033.45, '2pc': 2156.45 }),
-  80: Object.freeze({ '0p': 2102.15, s0p: 2277.15, s1p: 2417.15, s2p: 2557.15, '1p': 2242.15, '2p': 2382.15, '0pc': 2219.15, s0pc: 2406.15, s1pc: 2546.15, s2pc: 2686.15, '1pc': 2359.15, '2pc': 2499.15 }),
-  90: Object.freeze({ '0p': 2362.3, s0p: 2559.3, s1p: 2717.3, s2p: 2875.3, '1p': 2520.3, '2p': 2678.3, '0pc': 2494.3, s0pc: 2704.3, s1pc: 2862.3, s2pc: 3020.3, '1pc': 2652.3, '2pc': 2810.3 }),
-  100: Object.freeze({ '0p': 3938.58, s0p: 4158.17, s1p: 4334.41, s2p: 4510.65, '1p': 4114.82, '2p': 4291.06, '0pc': 4085.43, s0pc: 4318.99, s1pc: 4495.23, s2pc: 4671.47, '1pc': 4261.67, '2pc': 4437.91 }),
+  30: Object.freeze({ '0p': 572.36, s0p: 640.36, s1p: 694.36, s2p: 748.36, '1p': 626.36, '2p': 680.36, '0pc': 617.36, s0pc: 690.36, s1pc: 744.36, s2pc: 798.36, '1pc': 671.36, '2pc': 725.36 }),
+  40: Object.freeze({ '0p': 824.49, s0p: 915.49, s1p: 988.49, s2p: 1061.49, '1p': 897.49, '2p': 970.49, '0pc': 884.49, s0pc: 981.49, s1pc: 1054.49, s2pc: 1127.49, '1pc': 957.49, '2pc': 1030.49 }),
+  50: Object.freeze({ '0p': 1173.68, s0p: 1286.68, s1p: 1377.68, s2p: 1468.68, '1p': 1264.68, '2p': 1355.68, '0pc': 1249.68, s0pc: 1370.68, s1pc: 1461.68, s2pc: 1552.68, '1pc': 1340.68, '2pc': 1431.68 }),
+  60: Object.freeze({ '0p': 1486.68, s0p: 1622.68, s1p: 1731.68, s2p: 1840.68, '1p': 1595.68, '2p': 1704.68, '0pc': 1577.68, s0pc: 1722.68, s1pc: 1831.68, s2pc: 1940.68, '1pc': 1686.68, '2pc': 1795.68 }),
+  70: Object.freeze({ '0p': 1873.55, s0p: 2032.55, s1p: 2159.55, s2p: 2286.55, '1p': 2000.55, '2p': 2127.55, '0pc': 1979.55, s0pc: 2148.55, s1pc: 2275.55, s2pc: 2402.55, '1pc': 2106.55, '2pc': 2233.55 }),
+  80: Object.freeze({ '0p': 2177.83, s0p: 2359.83, s1p: 2505.83, s2p: 2651.83, '1p': 2323.83, '2p': 2469.83, '0pc': 2298.83, s0pc: 2492.83, s1pc: 2638.83, s2pc: 2784.83, '1pc': 2444.83, '2pc': 2590.83 }),
+  90: Object.freeze({ '0p': 2447.34, s0p: 2651.34, s1p: 2815.34, s2p: 2979.34, '1p': 2611.34, '2p': 2775.34, '0pc': 2583.34, s0pc: 2801.34, s1pc: 2965.34, s2pc: 3129.34, '1pc': 2747.34, '2pc': 2911.34 }),
+  100: Object.freeze({ '0p': 4080.37, s0p: 4307.87, s1p: 4490.45, s2p: 4673.03, '1p': 4262.95, '2p': 4445.53, '0pc': 4232.51, s0pc: 4474.47, s1pc: 4657.05, s2pc: 4839.63, '1pc': 4415.09, '2pc': 4597.67 }),
 });
 
 /** Monthly add-ons by rating: each additional child under 18, each child over 18 in school, spouse aid and attendance. */
 const ADD_ONS = Object.freeze({
-  30: Object.freeze({ childUnder18: 32.0, childInSchool: 105.0, spouseAidAttendance: 61.0 }),
-  40: Object.freeze({ childUnder18: 43.0, childInSchool: 140.0, spouseAidAttendance: 81.0 }),
-  50: Object.freeze({ childUnder18: 54.0, childInSchool: 176.0, spouseAidAttendance: 101.0 }),
-  60: Object.freeze({ childUnder18: 65.0, childInSchool: 211.0, spouseAidAttendance: 121.0 }),
-  70: Object.freeze({ childUnder18: 76.0, childInSchool: 246.0, spouseAidAttendance: 141.0 }),
-  80: Object.freeze({ childUnder18: 87.0, childInSchool: 281.0, spouseAidAttendance: 161.0 }),
-  90: Object.freeze({ childUnder18: 98.0, childInSchool: 317.0, spouseAidAttendance: 181.0 }),
-  100: Object.freeze({ childUnder18: 109.11, childInSchool: 352.45, spouseAidAttendance: 201.41 }),
+  30: Object.freeze({ childUnder18: 33, childInSchool: 109, spouseAidAttendance: 62 }),
+  40: Object.freeze({ childUnder18: 45, childInSchool: 146, spouseAidAttendance: 83 }),
+  50: Object.freeze({ childUnder18: 56, childInSchool: 182, spouseAidAttendance: 105 }),
+  60: Object.freeze({ childUnder18: 67, childInSchool: 219, spouseAidAttendance: 125 }),
+  70: Object.freeze({ childUnder18: 79, childInSchool: 255, spouseAidAttendance: 146 }),
+  80: Object.freeze({ childUnder18: 90, childInSchool: 292, spouseAidAttendance: 166 }),
+  90: Object.freeze({ childUnder18: 101, childInSchool: 328, spouseAidAttendance: 188 }),
+  100: Object.freeze({ childUnder18: 113.04, childInSchool: 365.14, spouseAidAttendance: 208.66 }),
 });
 
 export const VA_RATINGS = Object.freeze([10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
@@ -154,13 +154,13 @@ function finish(rating, monthly, components, extra) {
 export const DIC_RATES = Object.freeze({
   effectiveDate: VA_RATES_EFFECTIVE_DATE,
   source: 'https://www.va.gov/family-and-caregiver-benefits/survivor-compensation/dependency-indemnity-compensation/survivor-rates/',
-  survivingSpouseBasic: 1699.36,
-  eightYearProvision: 360.85,
-  aidAndAttendance: 421.0,
-  housebound: 197.22,
-  eachChildUnder18: 421.0,
+  survivingSpouseBasic: 1760.53,
+  eightYearProvision: 373.84,
+  aidAndAttendance: 436.15,
+  housebound: 204.31,
+  eachChildUnder18: 436.15,
   /** Paid for the first two years after the veteran's death when there is a child under 18. */
-  transitionalBenefit: 359.0,
+  transitionalBenefit: 371,
 });
 
 /** Monthly DIC for a surviving spouse from the current table. Eligibility is VA's determination. */

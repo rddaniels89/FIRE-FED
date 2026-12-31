@@ -220,7 +220,7 @@ const RULE_LIST = [
     id: 'srs.amount',
     category: 'srs',
     title: 'Special Retirement Supplement amount',
-    formula: 'Monthly supplement = estimated Social Security benefit at 62 × (whole years of civilian FERS service ÷ 40)',
+    formula: 'Monthly supplement = estimated Social Security benefit at 62 × (whole years of civilian FERS service ÷ 40). The plan grows the age-62 estimate with inflation to the day you leave; the supplement is level after that',
     plainEnglish:
       'The supplement approximates the Social Security you earned during federal service and is paid from retirement until the month you turn 62. It is payable only on an immediate, unreduced annuity taken before 62 (MRA+30 or 60+20), or on a VERA once you reach MRA.',
     source: { name: 'OPM — FERS types of retirement (annuity supplement)', url: OPM_FERS_TYPES },
@@ -293,11 +293,11 @@ const RULE_LIST = [
     category: 'tsp',
     title: 'Penalty-free TSP access',
     formula:
-      'Traditional TSP penalty-free from separation if separated in or after the year you turn 55 (50 for special provision); otherwise from 59½. Early withdrawals: +10% penalty',
+      'Traditional TSP penalty-free from separation if separated in or after the year you turn 55 (for special provision: 50, or 25 years of service at any age); otherwise from 59½. A 72(t) schedule exempts its own payments only. Early withdrawals: +10% penalty',
     plainEnglish:
       'Leaving at 55 or later opens the Traditional TSP immediately; leaving earlier means a 10% penalty on top of tax until 59½ unless you use a 72(t) schedule or Roth basis.',
     source: { name: 'TSP — Tax rules about TSP payments (TSPBK26)', url: TSP_TAX_RULES },
-    statute: '26 U.S.C. 72(t)(2)(A)(v), 72(t)(10)',
+    statute: '26 U.S.C. 72(t)(2)(A)(v), 72(t)(10); SECURE 2.0 Act sec. 329',
     verifiedAgainst: 'TSPBK26 and IRS retirement topics on early distributions',
     inputs: ['separationAge', 'employeeType'],
     caveats: ['The rule keys on the calendar year of separation; FireFed stores ages, so separating at 55 or later is used as the test.'],
@@ -416,7 +416,7 @@ const RULE_LIST = [
     statute: '42 U.S.C. 1395r(i)',
     verifiedAgainst: 'CMS 2027 IRMAA table',
     inputs: ['includeIrmaa', 'magiTwoYearsPrior', 'filingStatus'],
-    caveats: ['Thresholds are not indexed in the projection, so a nominal MAGI far in the future reads against 2027 tiers and overstates the surcharge.', 'Married filing separately has its own schedule and is treated as single here.'],
+    caveats: ['Later years raise the 2027 tiers with the scenario\'s inflation assumption.', 'Married filing separately has its own schedule and is treated as single here.'],
   }),
 
   // ------------------------------------------------------------------ COLA
@@ -448,7 +448,7 @@ const RULE_LIST = [
     statute: '26 U.S.C. 1(j), 63, 151(d)(5); Pub. L. 119-21 (OBBBA)',
     verifiedAgainst: 'Rev. Proc. 2026-35; OBBBA ss.70102, 70103',
     inputs: ['filingStatus', 'ages', 'wages', 'federalPension', 'traditionalWithdrawals', 'socialSecurity', 'longTermCapitalGains'],
-    caveats: ['No credits, AMT, NIIT or QBI.', 'Years after 2027 use the 2027 figures carried forward; brackets are not indexed in the projection.'],
+    caveats: ['No credits, AMT, NIIT or QBI.', 'Years after 2027 raise the 2027 brackets and standard deduction with the scenario\'s inflation assumption; the real figures will differ.'],
   }),
   rule({
     id: 'tax.capital_gains',
@@ -467,6 +467,7 @@ const RULE_LIST = [
   }),
   rule({
     id: 'tax.state',
+    ...VERIFIED_2027,
     category: 'tax',
     title: 'State income tax',
     formula:
@@ -474,7 +475,7 @@ const RULE_LIST = [
     plainEnglish:
       'Each state is reduced to one effective rate plus whether it exempts a FERS annuity, exempts Social Security, or allows a pension exclusion. This is a planning approximation, not a bracket walk.',
     source: { name: 'Tax Foundation — state individual income tax rates', url: 'https://taxfoundation.org/data/all/state/state-income-tax-rates/' },
-    verifiedAgainst: 'Tax Foundation 2026 rates; NARFE state tax roundup for federal annuity treatment',
+    verifiedAgainst: 'Tax year 2027 rate changes per citetax.com and mappr.co, checked 2026-12-31; Tax Foundation 2026 rates; NARFE state tax roundup for federal annuity treatment',
     inputs: ['taxes.state.code', 'taxes.state.rate', 'taxes.state.exemptsFederalPension', 'taxes.state.exemptsSocialSecurity', 'taxes.state.pensionExclusion'],
     caveats: ['Presets must be verified against each state\'s current-year instructions; several states are mid-way through multi-year rate cuts.', 'Local income taxes are not modelled.'],
   }),
@@ -505,7 +506,7 @@ const RULE_LIST = [
     source: { name: 'FireFed timeline model (src/lib/projection/timeline.js)', url: 'https://github.com/rddaniels89/FIRE-FED' },
     verifiedAgainst: 'src/lib/projection/__tests__/timeline.test.js',
     inputs: ['every scenario field', 'assumptions.endAge', 'expectedReturn', 'inflationRate'],
-    caveats: ['Deterministic: one expected return every year. The Monte Carlo view shows the spread.', 'Taxes are solved by fixed-point iteration each year, because withdrawals change taxes and taxes change the withdrawal.'],
+    caveats: ['Deterministic: one expected return every year, so a plan can pass here and still fail in many market histories. The Monte Carlo view shows the spread.', 'Taxes are solved by fixed-point iteration each year, because withdrawals change taxes and taxes change the withdrawal.'],
   }),
   rule({
     id: 'timeline.bridge',
@@ -524,7 +525,7 @@ const RULE_LIST = [
     id: 'timeline.withdrawal_order',
     category: 'timeline',
     title: 'Withdrawal order',
-    formula: 'Cash → taxable brokerage → Roth contributions → seasoned Roth conversions → Traditional TSP (+10% penalty before the penalty-free age unless 72(t) is running) → Roth earnings',
+    formula: 'Cash → taxable brokerage → Roth contributions → seasoned Roth conversions → Traditional TSP (+10% penalty before the penalty-free age, except on the scheduled 72(t) payment) → Roth earnings',
     plainEnglish:
       'When income falls short, the model spends the cheapest money first: cash, then brokerage, then Roth basis, and only then Traditional TSP, which is taxed and possibly penalised.',
     source: { name: 'TSP — Tax rules about TSP payments (TSPBK26)', url: TSP_TAX_RULES },
@@ -713,15 +714,15 @@ const RULE_LIST = [
   }),
   rule({
     id: 'military.va_estimate',
-    lastVerified: '2026-09-20',
+    lastVerified: '2026-12-30',
     category: 'military',
     title: 'VA compensation from the rate table',
-    formula: 'Monthly = base rate for the rating and dependent set (veteran alone; with spouse; with one or two parents; with one child) + per-child add-ons for further children under 18 and children over 18 in school + the spouse aid-and-attendance add-on. Rates effective 1 December 2025.',
+    formula: 'Monthly = base rate for the rating and dependent set (veteran alone; with spouse; with one or two parents; with one child) + per-child add-ons for further children under 18 and children over 18 in school + the spouse aid-and-attendance add-on. Rates effective 1 December 2026.',
     plainEnglish:
       'If you know your rating and dependents but not your monthly amount, FireFed reads the current VA table so you have a planning figure. It is labelled an estimate until you enter the amount from your award letter. FireFed never estimates a rating.',
     source: { name: 'VA — veteran disability compensation rates', url: 'https://www.va.gov/disability/compensation-rates/veteran-rates/' },
     statute: '38 U.S.C. 1114, 1115',
-    verifiedAgainst: 'va.gov rate tables retrieved 2026-09-20 (effective 2025-12-01); src/lib/military/vaCompensationRates.js',
+    verifiedAgainst: 'va.gov rate tables retrieved 2026-12-30 (effective 2026-12-01); src/lib/military/vaCompensationRates.js',
     inputs: ['military.incomeStreams[].vaEstimate.rating', 'military.incomeStreams[].vaEstimate.spouse', 'military.incomeStreams[].vaEstimate.childrenUnder18', 'military.incomeStreams[].vaEstimate.parents'],
     caveats: [
       'Special monthly compensation, individual unemployability, and the veteran\'s own aid-and-attendance or housebound amounts are not modelled; enter the official amount.',
@@ -990,7 +991,7 @@ const RULE_LIST = [
       'Each person in the household can have different coverage in the same month, and it can change over time. FireFed adds up the cost of the coverage you confirm for each person. When a combination breaks a current rule, it stops and says so rather than picking a plan for you. It never declares anyone eligible.',
     source: { name: 'TRICARE: Eligibility', url: 'https://tricare.mil/Plans/Eligibility' },
     statute: '10 U.S.C. 1076d, 1076e, 1086(d), 1145; 38 U.S.C. 1781; Pub. L. 116-92 §701',
-    verifiedAgainst: 'Statute text for each rule; TRICARE plan pages. The premium table holds the 2025 published amounts pending 2026 verification',
+    verifiedAgainst: 'Statute text for each rule; TRICARE plan pages. The premium table holds the 2027 published amounts',
     inputs: ['military.coverage[]', 'healthcare.premiumGrowthPercent', 'household.spouse.isFederal'],
     caveats: ['Costs are compared, not ranked; geographic and network limits are not modeled.', 'VA health care is an out-of-pocket entry, not a plan FireFed declares adequate.'],
   }),
