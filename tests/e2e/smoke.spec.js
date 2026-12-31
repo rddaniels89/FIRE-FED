@@ -229,6 +229,17 @@ test.describe('Smoke: core flows', () => {
     await expect(page.getByRole('contentinfo').getByRole('link', { name: 'How we compute this' })).toBeVisible();
   });
 
+  test('A guide opens from the footer and leads to its calculator', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Guides' }).click();
+    await page.getByRole('link', { name: /29 years of federal service/ }).click();
+    await expect(page).toHaveTitle(/^FERS at 57 With 29 Years/);
+    // Nothing on the page may widen it past the screen.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.getByRole('link', { name: 'Open the free FERS calculator' }).click();
+    await expect(page.getByRole('heading', { name: 'FERS Pension Calculator' })).toBeVisible();
+  });
+
   test('Pricing is readable without an account', async ({ page }) => {
     await page.goto('/pricing');
     await expect(page.getByText('$9.99')).toBeVisible();

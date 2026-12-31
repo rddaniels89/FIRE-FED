@@ -140,6 +140,7 @@ export default function PublicLayout() {
             <Link to="/legal/terms" className="text-slate-500 dark:text-slate-400 hover:text-navy-700 dark:hover:text-navy-300">Terms</Link>
             <Link to="/legal/privacy" className="text-slate-500 dark:text-slate-400 hover:text-navy-700 dark:hover:text-navy-300">Privacy</Link>
             <Link to="/legal/disclaimer" className="text-slate-500 dark:text-slate-400 hover:text-navy-700 dark:hover:text-navy-300">Disclaimer</Link>
+            <Link to="/guides" className="text-slate-500 dark:text-slate-400 hover:text-navy-700 dark:hover:text-navy-300">Guides</Link>
             <Link to="/methodology" className="text-slate-500 dark:text-slate-400 hover:text-navy-700 dark:hover:text-navy-300">How we compute this</Link>
             <a href="https://www.opm.gov/retirement-center/" className="text-slate-500 dark:text-slate-400 hover:text-navy-700 dark:hover:text-navy-300" target="_blank" rel="noreferrer">OPM.gov</a>
             <a href="https://www.tsp.gov" className="text-slate-500 dark:text-slate-400 hover:text-navy-700 dark:hover:text-navy-300" target="_blank" rel="noreferrer">TSP.gov</a>

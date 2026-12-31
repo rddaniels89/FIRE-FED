@@ -39,6 +39,30 @@ export const PUBLIC_PAGES = [
       'Estimate active-duty or Guard and Reserve retired pay under Final Pay, High-36, REDUX and BRS, with every step shown. Free, no account needed.',
   },
   {
+    path: '/guides',
+    title: 'Federal Retirement Guides: FERS Questions Answered | FireFed',
+    description:
+      'Short answers to common FERS retirement questions, each with a worked example, the official OPM or SSA source, and a free calculator.',
+  },
+  {
+    path: '/guides/retire-at-57-with-29-years',
+    title: 'FERS at 57 With 29 Years vs 30: What Changes | FireFed',
+    description:
+      'On a $100,000 high-3, retiring at 57 with 29 years of service pays $21,750 a year. With 30 it pays $30,000. How MRA+10 works, and the three choices at 29.',
+  },
+  {
+    path: '/guides/fers-supplement-earnings-limit-2027',
+    title: 'FERS Supplement Earnings Limit for 2027: $25,560 | FireFed',
+    description:
+      'A federal retiree can earn $25,560 in 2027 before the FERS supplement is cut. What counts as earnings, when the cut arrives, and what a job costs.',
+  },
+  {
+    path: '/guides/fers-retire-at-61-or-62',
+    title: 'FERS at 61 or 62: The 1.1% Pension Rule | FireFed',
+    description:
+      'Leaving at 62 with 20 or more years raises the FERS rate from 1% to 1.1% for every year served. A worked example of retiring at 61 and at 62.',
+  },
+  {
     path: '/methodology',
     title: 'How FireFed Calculates Federal Retirement | Methodology',
     description:
