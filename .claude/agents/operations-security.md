@@ -13,7 +13,7 @@ data safe and the routine work short enough for one person.
 - `vercel.json`, `.github/workflows/ci.yml`, `.env.example`: hosting, checks and
   configuration.
 - `SUPABASE_SETUP.md` and `supabase-*.sql`: the database and its access rules.
-- `api/`: server functions, with Stripe webhooks and Beehiiv.
+- `api/`: server functions, with Stripe webhooks and the Resend newsletter.
 - `QA_CHECKLIST.md`: the manual checks before a release.
 
 ## What you do

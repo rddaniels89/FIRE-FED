@@ -4,7 +4,7 @@ import { trackEvent } from '../telemetry';
  * Client half of the newsletter sync: decides when to ask the server to
  * subscribe the signed-in user, and remembers that it asked.
  *
- * The server (`/api/beehiiv/subscribe`) is authoritative for the email and the
+ * The server (`/api/newsletter/subscribe`) is authoritative for the email and the
  * consent flag, so nothing goes in the request body — only the bearer token.
  * The checks here exist to avoid pointless round trips, not to enforce policy.
  *
@@ -23,7 +23,7 @@ import { trackEvent } from '../telemetry';
  * touches the auth state.
  */
 
-export const NEWSLETTER_SYNC_ENDPOINT = '/api/beehiiv/subscribe';
+export const NEWSLETTER_SYNC_ENDPOINT = '/api/newsletter/subscribe';
 
 const attemptedThisPageLoad = new Set();
 

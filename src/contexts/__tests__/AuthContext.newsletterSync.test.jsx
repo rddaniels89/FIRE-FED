@@ -75,13 +75,13 @@ afterEach(() => {
 });
 
 describe('AuthContext newsletter sync wiring', () => {
-  it('unconfirmed user: authenticated, no Beehiiv call', async () => {
+  it('unconfirmed user: authenticated, no newsletter call', async () => {
     await fireAuth({ access_token: TOKEN, user: { ...confirmedOptedIn, email_confirmed_at: null } });
     expect(seen.isAuthenticated).toBe(true);
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('confirmed but not opted in: authenticated, no Beehiiv call', async () => {
+  it('confirmed but not opted in: authenticated, no newsletter call', async () => {
     await fireAuth({ access_token: TOKEN, user: { ...confirmedOptedIn, user_metadata: { newsletter_opt_in: false } } });
     expect(seen.isAuthenticated).toBe(true);
     expect(fetch).not.toHaveBeenCalled();
@@ -92,7 +92,7 @@ describe('AuthContext newsletter sync wiring', () => {
 
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
     const [url, init] = fetch.mock.calls[0];
-    expect(url).toBe('/api/beehiiv/subscribe');
+    expect(url).toBe('/api/newsletter/subscribe');
     expect(init.method).toBe('POST');
     expect(init.headers.Authorization).toBe(`Bearer ${TOKEN}`);
     expect(init.body).toBeUndefined();
@@ -102,7 +102,7 @@ describe('AuthContext newsletter sync wiring', () => {
     expect(updateUser.mock.calls[0][0].data.newsletter_synced_at).toEqual(expect.any(String));
   });
 
-  it('Beehiiv 5xx: the user is still signed in and nothing throws', async () => {
+  it('newsletter 5xx: the user is still signed in and nothing throws', async () => {
     fetch.mockImplementation(async () => ({ ok: false, status: 502, json: async () => ({ ok: false, status: 'provider_unavailable' }) }));
     await fireAuth({ access_token: TOKEN, user: confirmedOptedIn });
 

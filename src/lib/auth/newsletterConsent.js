@@ -7,7 +7,7 @@
  * written atomically with account creation — the record exists from the moment
  * consent was given, before the confirmation email is even opened.
  *
- * Nothing here talks to an email provider. Syncing opted-in users to Beehiiv is
+ * Nothing here talks to an email provider. Syncing opted-in users to Resend is
  * a separate, server-side step that reads these fields back; no provider
  * credentials belong anywhere near this code.
  */

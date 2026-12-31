@@ -116,7 +116,7 @@ describe('syncNewsletterSubscription', () => {
     expect(persist).toHaveBeenCalledWith(expect.objectContaining({ newsletter_sync_status: 'already_enrolled' }));
   });
 
-  it('Beehiiv 5xx: resolves quietly, writes no marker, never throws', async () => {
+  it('newsletter 5xx: resolves quietly, writes no marker, never throws', async () => {
     const { impl } = fakeFetch([{ status: 502, body: { ok: false, status: 'provider_unavailable' } }]);
     const persist = vi.fn();
     const log = vi.fn();

@@ -9,7 +9,7 @@ describe('LegalPrivacy', () => {
     const list = processors.parentElement.textContent.slice(
       processors.parentElement.textContent.indexOf('Third-party processors')
     );
-    for (const name of ['Supabase', 'Beehiiv', 'PostHog', 'Sentry', 'Stripe']) expect(list).toContain(name);
+    for (const name of ['Supabase', 'Resend', 'PostHog', 'Sentry', 'Stripe']) expect(list).toContain(name);
   });
 
   it('does not call usage analytics anonymous', () => {
