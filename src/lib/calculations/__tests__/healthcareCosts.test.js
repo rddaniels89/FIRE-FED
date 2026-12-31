@@ -11,7 +11,7 @@ import {
 import { FEHB_OUTCOMES } from '../fehb';
 import { getAnnualParameters } from '../annualParameters';
 
-const params = getAnnualParameters(2026);
+const params = getAnnualParameters();
 const SELF_SHARE = params.fehb.defaultAnnualEnrolleeShare.self;
 const PART_B_MONTHLY = params.medicare.partBStandardMonthlyPremium;
 const grow = (amount, years, rate = 7) => amount * Math.pow(1 + rate / 100, years);
@@ -142,7 +142,7 @@ describe('coverage at 65', () => {
       magiTwoYearsPrior: 120000,
       includeIrmaa: true,
     });
-    expect(r.irmaaSurcharge).toBeCloseTo((284.1 - PART_B_MONTHLY) * 12, 6);
+    expect(r.irmaaSurcharge).toBeCloseTo((params.medicare.irmaa[0].partBMonthly - PART_B_MONTHLY) * 12, 6);
   });
 });
 
@@ -166,7 +166,7 @@ describe('IRMAA tiers', () => {
   });
 
   it('reaches the top tier above $500,000', () => {
-    const r = calculateIrmaaSurcharge({ magi: 600000, filingStatus: 'single' });
+    const r = calculateIrmaaSurcharge({ magi: 600000, filingStatus: 'single', year: 2026 });
     expect(r.tierIndex).toBe(4);
     expect(r.monthlySurcharge).toBeCloseTo(689.9 - 202.9, 6);
   });

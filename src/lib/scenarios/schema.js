@@ -34,7 +34,7 @@ import {
   CATCH_UP_AGE,
 } from '../calculations/contributionLimits';
 import { DEFAULT_MRA, FERS_HIRE_COHORTS, SURVIVOR_ELECTIONS } from '../calculations/fers';
-import { FILING_STATUSES } from '../calculations/annualParameters';
+import { ANNUAL_PARAMETERS, CURRENT_PARAMETER_YEAR, FILING_STATUSES } from '../calculations/annualParameters';
 import { MILITARY_RULES_VERSION } from '../military/status';
 import { createServicePeriod, normalizeMilitaryServicePeriods } from '../military/servicePeriods';
 
@@ -677,6 +677,22 @@ function sanitizeProfile(profile) {
   };
 }
 
+/**
+ * Scenarios store the TSP limits they were created with. A stored limit that is
+ * exactly an earlier year's IRS figure was never the user's own choice, so it
+ * moves to the current year's. Any other amount is theirs and is left alone.
+ */
+function refreshTspLimits(tsp) {
+  const { tsp: current } = ANNUAL_PARAMETERS[CURRENT_PARAMETER_YEAR];
+  const earlier = Object.values(ANNUAL_PARAMETERS).filter((p) => p.year < CURRENT_PARAMETER_YEAR);
+  const refresh = (value, key) => (earlier.some((p) => p.tsp[key] === Number(value)) ? current[key] : value);
+  return {
+    ...tsp,
+    annualEmployeeDeferralLimit: refresh(tsp.annualEmployeeDeferralLimit, 'electiveDeferralLimit'),
+    annualCatchUpLimit: refresh(tsp.annualCatchUpLimit, 'catchUpLimit'),
+  };
+}
+
 export function normalizeScenario(scenario) {
   const migrated = migrateScenarioToLatest(scenario);
   const base = createDefaultScenario(migrated?.name || 'Scenario');
@@ -686,6 +702,7 @@ export function normalizeScenario(scenario) {
     merged[block] = deepMerge(base[block], migrated?.[block] ?? {});
   }
   merged.profile = sanitizeProfile(merged.profile);
+  merged.tsp = refreshTspLimits(merged.tsp);
   merged.schemaVersion = SCENARIO_SCHEMA_VERSION;
 
   return applyProfileMirrors(merged);

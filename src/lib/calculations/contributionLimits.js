@@ -5,9 +5,8 @@
  * a new tax year is one edit there rather than a search across modules. The
  * ages and rules below are stable logic and stay here.
  *
- * Sources (2026):
- *   https://www.tsp.gov/bulletins/25-3/
- *   https://www.irs.gov/pub/irs-drop/n-25-67.pdf
+ * Sources: the IRS notice and TSP bulletin named beside each year's figures in
+ * annualParameters.js.
  */
 import { CURRENT_PARAMETER_YEAR, getAnnualParameters } from './annualParameters';
 

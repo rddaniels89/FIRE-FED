@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CURRENT_PARAMETER_YEAR } from '../../calculations/annualParameters';
 import {
   DEPOSIT_METHODS,
   DEPOSIT_MODES,
@@ -73,7 +74,7 @@ describe('rate tables', () => {
   });
 
   it('agrees with the annual-parameters figure for the current year', () => {
-    expect(fersDepositInterestRate(2026).rate).toBe(currentDepositInterestRateFromParameters());
+    expect(fersDepositInterestRate(CURRENT_PARAMETER_YEAR).rate).toBe(currentDepositInterestRateFromParameters());
   });
 
   it('carries the latest rate forward as an assumption and refuses years before the table', () => {
