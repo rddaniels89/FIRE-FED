@@ -33,7 +33,7 @@ and posts.
 
 | Channel | Job | Form |
 |---|---|---|
-| TikTok, YouTube Shorts, Instagram Reels | Get found | One vertical video for all three, 110 to 160 spoken words, one question |
+| TikTok, YouTube Shorts, Instagram and Facebook Reels | Get found | One vertical video for all four, 110 to 160 spoken words, one question |
 | YouTube long video | Build trust | Timed outline, 8 to 12 minutes, one worked example |
 | LinkedIn | Reach working feds | 150 to 200 words, link in the first comment, ends on a question |
 | Newsletter | Turn viewers into regulars | The headline is the argument, never a topic label |
