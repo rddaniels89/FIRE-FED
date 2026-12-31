@@ -300,3 +300,41 @@ describe('special provision service in the full result', () => {
     expect(calculateFersResults(base).specialProvision).toBeNull();
   });
 });
+
+describe('leaving after 20 years', () => {
+  const leaveEarly = (currentAge, extra = {}) =>
+    calculateFersResults({
+      yearsOfService: 0,
+      high3Salary: 100000,
+      currentAge,
+      retirementAge: 62,
+      showComparison: true,
+      privateJobSalary: 80000,
+      privateJobYears: 5,
+      includeFutureService: true,
+      retirementEndAge: 85,
+      ...extra,
+    }).leaveEarly;
+
+  // OPM, types of retirement: a deferred annuity with 20 years has no age
+  // reduction from 60. At the MRA of 57 the same pension would be cut by 25%.
+  it('starts the full pension at 60, not at the MRA', () => {
+    const r = leaveEarly(30);
+    expect(r.deferredPension).toBeCloseTo(20000, 6);
+    expect(r.pensionStartAge).toBe(60);
+    expect(r.lifetimeDeferred).toBeCloseTo(20000 * 25, 6);
+    expect(r.totalLifetimeEarnings).toBeCloseTo(20 * 100000 + 5 * 80000 + 20000 * 25, 6);
+  });
+
+  it('does not pay a pension while the federal salary is still being counted', () => {
+    const r = leaveEarly(41);
+    expect(r.pensionStartAge).toBe(61);
+    expect(r.lifetimeDeferred).toBeCloseTo(20000 * 24, 6);
+  });
+
+  it('uses the 1.1% multiplier when leaving at 62 with 20 years', () => {
+    const r = leaveEarly(42);
+    expect(r.pensionStartAge).toBe(62);
+    expect(r.deferredPension).toBeCloseTo(22000, 6);
+  });
+});

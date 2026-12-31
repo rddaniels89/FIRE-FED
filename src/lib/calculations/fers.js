@@ -219,6 +219,21 @@ export function calculateMra10ReductionPercent({ annuityStartAge, mra = DEFAULT_
 }
 
 /**
+ * The earliest age a deferred annuity can begin, unreduced where possible.
+ *
+ * 62 with 5 years, 60 with 20, or MRA with 30. With 10 to 29 years the annuity
+ * can start at MRA but is reduced like MRA+10.
+ */
+export function earliestUnreducedDeferredAge({ yearsOfService, mra = DEFAULT_MRA }) {
+  const y = Number(yearsOfService) || 0;
+  const m = Number(mra ?? DEFAULT_MRA);
+  if (y >= 30) return m;
+  if (y >= 20) return 60;
+  if (y >= 5) return 62;
+  return null;
+}
+
+/**
  * Every FERS annuity, immediate or deferred, requires five years of *civilian*
  * service. Credited military service counts toward the age-and-service doors
  * but cannot supply those five years. 5 U.S.C. 8410.
@@ -462,10 +477,22 @@ export function calculateFersResults({
   const workingYears = Math.max(0, retireAge - ageNow);
   const totalLifetimeEarnings = workingYears * Number(high3Salary ?? 0) + lifetimePension;
 
-  // Leave early scenario: simplified assumptions
+  // Leave early scenario: simplified assumptions. The federal salary is counted
+  // for `deferredYears` from today, so the pension cannot start before then. It
+  // starts at the age that removes the age reduction (60 with 20 years), the
+  // same default the retirement-path comparison uses. Starting at the MRA would
+  // cost 5% for each year under 62.
   const deferredYears = Number(deferredYearsAssumption ?? 20);
-  const deferredPension = Number(high3Salary ?? 0) * deferredYears * 0.01;
-  const lifetimeDeferred = deferredPension * Math.max(0, endAge - Number(mra ?? DEFAULT_MRA));
+  const leaveAge = ageNow + deferredYears;
+  const deferredPension =
+    Number(high3Salary ?? 0) *
+    deferredYears *
+    calculateFersMultiplier({ retirementAge: leaveAge, totalYearsOfService: deferredYears });
+  const pensionStartAge = Math.max(
+    leaveAge,
+    earliestUnreducedDeferredAge({ yearsOfService: deferredYears, mra }) ?? 62
+  );
+  const lifetimeDeferred = deferredPension * Math.max(0, endAge - pensionStartAge);
 
   const privateSectorEarnings = Number(privateJobYears ?? 0) * Number(privateJobSalary ?? 0);
   const leaveEarlyLifetimeEarnings =
@@ -538,7 +565,8 @@ export function calculateFersResults({
     },
     leaveEarly: {
       deferredPension,
-      mra: Number(mra ?? DEFAULT_MRA),
+      leaveAge,
+      pensionStartAge,
       lifetimeDeferred,
       totalLifetimeEarnings: leaveEarlyLifetimeEarnings,
       breakEvenAge,
