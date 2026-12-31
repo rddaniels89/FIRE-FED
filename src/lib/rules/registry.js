@@ -95,7 +95,7 @@ const RULE_LIST = [
     verifiedAgainst: 'OPM computation page',
     inputs: ['retirementAge', 'yearsOfService'],
     caveats: [
-      'Unused sick leave cannot be used to reach the 20-year threshold; the test uses eligibility service only.',
+      'Unused sick leave counts toward the 20 years for this rate (OPM Benefits Administration Letter 18-103), although it cannot make anyone eligible to retire.',
       'Special provision (LEO, firefighter, ATC) service uses 1.7% for the first 20 years and 1.0% after, which is a different formula rather than a different multiplier.',
     ],
   }),
@@ -628,7 +628,7 @@ const RULE_LIST = [
     category: 'military',
     title: 'What credited military service does inside FERS',
     formula:
-      'Eligibility service = civilian service + credited military service. Computation service = eligibility service + unused sick leave. Five-year minimum: civilian service only. High-3: unchanged. Supplement numerator: civilian service only. Special-provision covered minimum: civilian covered service only. 1.1% at 62: 20 years of eligibility service.',
+      'Eligibility service = civilian service + credited military service. Computation service = eligibility service + unused sick leave. Five-year minimum: civilian service only. High-3: unchanged. Supplement numerator: civilian service only. Special-provision covered minimum: civilian covered service only. 1.1% at 62: 20 years of computation service.',
     plainEnglish:
       'Once the deposit is paid, your military years count toward when you can retire and toward the size of the annuity, and they can help you reach the 20 years that earn 1.1% at 62. They never count toward the five civilian years you need to retire at all, never raise your high-3, and are left out of the Special Retirement Supplement, which is prorated on civilian service alone.',
     source: { name: 'OPM — FERS types of retirement and the annuity supplement', url: OPM_FERS_TYPES },

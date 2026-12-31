@@ -88,10 +88,11 @@ describe('unused sick leave', () => {
     expect(with1044Hours.stayFed.annualPension - without.stayFed.annualPension).toBeCloseTo(1000, 4);
   });
 
-  // Sick leave must not push someone over the 20-year line for the 1.1% factor,
-  // which would inflate the whole annuity rather than adding a year to it.
-  it('cannot buy the 1.1% multiplier at 62', () => {
-    const justUnder = calculateFersResults({
+  // OPM Benefits Administration Letter 18-103: a retiree who is at least 62 and
+  // reaches 20 years only with unused sick leave "will have their annuity
+  // computed using the 1.1% formula".
+  it('counts toward the 20 years behind the 1.1% multiplier at 62', () => {
+    const withSickLeave = calculateFersResults({
       yearsOfService: 19,
       monthsOfService: 0,
       high3Salary: 100000,
@@ -101,8 +102,26 @@ describe('unused sick leave', () => {
       unusedSickLeaveHours: 2087 * 2,
     });
 
-    expect(justUnder.service.computationYears).toBeCloseTo(21, 6);
-    expect(justUnder.stayFed.multiplier).toBeCloseTo(0.01, 6);
+    expect(withSickLeave.service.eligibilityYears).toBeCloseTo(19, 6);
+    expect(withSickLeave.service.computationYears).toBeCloseTo(21, 6);
+    expect(withSickLeave.stayFed.multiplier).toBeCloseTo(0.011, 6);
+    expect(withSickLeave.stayFed.annualPension).toBeCloseTo(23100, 4);
+  });
+
+  it('does not bring the 1.1% multiplier before 62, or short of 20 years in total', () => {
+    const run = (retirementAge, yearsOfService, unusedSickLeaveHours) =>
+      calculateFersResults({
+        yearsOfService,
+        monthsOfService: 0,
+        high3Salary: 100000,
+        currentAge: retirementAge,
+        retirementAge,
+        showComparison: false,
+        unusedSickLeaveHours,
+      }).stayFed.multiplier;
+
+    expect(run(61, 19, 2087 * 2)).toBeCloseTo(0.01, 6);
+    expect(run(62, 18, 2087)).toBeCloseTo(0.01, 6);
   });
 });
 

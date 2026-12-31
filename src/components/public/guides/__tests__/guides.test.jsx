@@ -90,6 +90,7 @@ describe('guides', () => {
     const at61 = pension(61, 61, 25).annualPension;
     const at62 = pension(61, 62, 25).annualPension;
     const srs = supplement(61, 25);
+    expect(pension(62, 62, 19, 2087).annualPension).toBeCloseTo(pension(62, 62, 20).annualPension, 6);
     for (const n of [at61, at62, at62 - at61, pension(62, 62, 19).annualPension, pension(62, 62, 20).annualPension, srs.monthlyBeforeEarningsTest, srs.annualBeforeEarningsTest, at61 + srs.annualBeforeEarningsTest]) {
       expect(text).toContain(usd(n));
     }

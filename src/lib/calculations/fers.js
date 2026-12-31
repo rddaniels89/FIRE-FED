@@ -407,12 +407,14 @@ export function calculateFersResults({
   const sickLeaveYears = convertSickLeaveHoursToServiceYears(unusedSickLeaveHours);
   const computationYears = eligibilityYears + sickLeaveYears;
 
-  // The 1.1% factor requires age 62 with 20 years of creditable service. Sick
-  // leave cannot satisfy the 20 (it establishes nothing); credited military
-  // service can, because it is creditable service in the statute's sense.
+  // The 1.1% factor requires age 62 with 20 years of total service. The factor
+  // is part of the computation, not of title to the annuity, so unused sick
+  // leave counts toward the 20 even though it cannot make anyone eligible to
+  // retire. OPM Benefits Administration Letter 18-103:
+  // https://www.opm.gov/retirement-center/publications-forms/benefits-administration-letters/2018/18-103.pdf
   const multiplier = calculateFersMultiplier({
     retirementAge: multiplierAge === undefined ? retireAge : Number(multiplierAge),
-    totalYearsOfService: eligibilityYears,
+    totalYearsOfService: computationYears,
   });
 
   // Special provision service is computed at 1.7% for the first 20 years and

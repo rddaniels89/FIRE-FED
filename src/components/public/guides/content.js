@@ -95,7 +95,7 @@ export const GUIDES = {
       { h: 'Who the limit does not reach yet' },
       'Law enforcement officers, firefighters and air traffic controllers who retire under their special rules are exempt until they reach their minimum retirement age, which is 57 for anyone born in 1970 or later.',
       { h: 'When it ends' },
-      'The supplement stops at the end of the month a retiree turns 62, whether or not they claim Social Security. Congress considered ending it for many future retirees in 2025, and that change did not become law.',
+      'The supplement usually stops at the end of the month a retiree turns 62, whether or not they claim Social Security. For a birthday on the 1st or 2nd of a month, it can stop one month sooner. Congress considered ending it for many future retirees in 2025, and that change did not become law.',
       { h: 'Run your own numbers' },
       'The calculator needs a year of birth, retirement age, years of service, a Social Security estimate at 62, and the pay expected from work. The estimate is on a my Social Security statement at ssa.gov.',
     ],
@@ -131,7 +131,7 @@ export const GUIDES = {
       { list: [
         '**Age 62.** Someone who leaves at 61 keeps the 1% rate, even after turning 62.',
         '**20 years of service.** At 62 with 19 years, a $100,000 high-3 pays $19,000. With 20 years it pays $22,000.',
-        '**Sick leave does not help reach 20.** Unused sick leave adds to the size of the pension, but not to the years needed for the higher rate.',
+        '**Sick leave can help reach 20.** Unused sick leave cannot make someone eligible to retire, but it counts toward the 20 years for the higher rate. At 62 with 19 years and 2,087 hours of sick leave, which OPM counts as one year, the pension is also $22,000.',
       ] },
       { h: 'What leaving at 61 has in its favor' },
       'The pension starts a year sooner. At 60 or 61 with at least 20 years, there is no age reduction, and the Special Retirement Supplement is payable until 62. With a $2,000 Social Security estimate at 62 and 25 years, the supplement is about $1,250 a month. Leaving at 61 therefore brings in about $40,000 during that year: $25,000 of pension and $15,000 of supplement. Staying brings in a year’s salary instead, and then the larger pension.',
@@ -141,7 +141,7 @@ export const GUIDES = {
     notes: 'The examples are before taxes, insurance premiums and any survivor election. They keep the high-3 at $100,000 for both dates, although a raise in the final year would lift it. Earnings from work after retiring can reduce the supplement.',
     sources: [
       ['OPM: how the pension is computed', OPM_COMPUTATION],
-      ['OPM: CSRS/FERS Handbook, chapter 50 (service and sick leave)', 'https://www.opm.gov/retirement-center/publications-forms/csrsfers-handbook/c050.pdf'],
+      ['OPM: Benefits Administration Letter 18-103 (sick leave and the 1.1% rate)', 'https://www.opm.gov/retirement-center/publications-forms/benefits-administration-letters/2018/18-103.pdf'],
       ['OPM: eligibility', OPM_ELIGIBILITY],
       ['OPM: the annuity supplement', OPM_SUPPLEMENT],
     ],
