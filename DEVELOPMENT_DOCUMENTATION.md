@@ -220,6 +220,7 @@ fed-fire/
 ├── supabase-schema.sql    # Database schema
 ├── supabase-subscriptions-schema.sql # Stripe subscription state
 ├── supabase-stripe-events-schema.sql # Webhook idempotency ledger
+├── supabase-admin-schema.sql # Admin action record, and how to grant admin access
 └── README.md              # Basic project info
 ```
 
@@ -705,7 +706,7 @@ dropped; export any addresses already collected before deleting the table.
 
 Use analytics tools or build custom dashboard:
 - Track subscription events in database
-- Create admin dashboard for metrics
+- Extend the admin page (`/admin`, served by `api/admin/`) with metrics
 - Set up alerts for key metrics
 
 ---

@@ -45,6 +45,7 @@ Then run the remaining schema files the same way:
 | `supabase-subscriptions-schema.sql` | `subscriptions` | Pro entitlements (written by the Stripe webhook) |
 | `supabase-stripe-events-schema.sql` | `stripe_events` | Dropping duplicate Stripe webhook deliveries |
 | `supabase-snapshots-schema.sql` | `scenario_snapshots` | Daily plan history (one row per scenario per UTC day) |
+| `supabase-admin-schema.sql` | `admin_actions` | The admin page at `/admin`. The same file has the statement that makes an account an admin |
 
 `subscriptions` and `stripe_events` are written only by the server-side webhook
 using the service role key, so neither has an INSERT/UPDATE policy. Never expose
