@@ -75,6 +75,13 @@ export function initTelemetry() {
       capture_pageview: false,
       capture_pageleave: true,
       before_send: sanitizePostHogEvent,
+      // Plan pages show salaries, pensions and balances. Neither the screen nor
+      // the text and attributes of a clicked element (scenario names, amounts)
+      // is collected, whatever the PostHog project settings say. The privacy
+      // policy states this.
+      disable_session_recording: true,
+      mask_all_text: true,
+      mask_all_element_attributes: true,
     });
   }
 }
