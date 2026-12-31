@@ -1,7 +1,10 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/" }]
+  "redirects": [
+    {
+      "source": "/military-retirement-calculator",
+      "destination": "/calculators/military-retirement",
+      "permanent": true
+    }
+  ],
+  "rewrites": [{ "source": "/(.*)", "destination": "/app.html" }]
 }
-
-
-
-

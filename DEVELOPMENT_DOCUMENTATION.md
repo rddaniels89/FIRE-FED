@@ -408,14 +408,11 @@ VITE_SUPABASE_ANON_KEY=your_production_anon_key
    - Connect GitHub repository
    - Deploy on every push to main branch
 
-**Vercel Configuration** (`vercel.json`):
-```json
-{
-  "buildCommand": "npm run build",
-  "outputDirectory": "dist",
-  "framework": "vite"
-}
-```
+**Vercel Configuration** (`vercel.json`): the build writes one HTML file per public
+page, each with its own title and canonical link, and Vercel serves those directly.
+Every other address is rewritten to `app.html`, which loads the same app but tells
+search engines not to index it. The pages are listed in `src/lib/seo/pages.js`, which
+also produces `sitemap.xml`. A new public route has to be added there.
 
 #### Option 2: Netlify
 
