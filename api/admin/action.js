@@ -30,15 +30,28 @@ function unwrap({ data, error }) {
   return data;
 }
 
+function ignoreMissing(error) {
+  if (error?.code !== 'resource_missing') throw error;
+}
+
+async function expireOpenCheckouts({ stripe, customer }) {
+  if (!customer) return;
+  try {
+    const { data } = await stripe.checkout.sessions.list({ customer, status: 'open', limit: 100 });
+    // Fails if the person pays at this very moment. The deletion then stops, and
+    // trying again finds the new subscription.
+    for (const session of data) await stripe.checkout.sessions.expire(session.id);
+  } catch (error) {
+    ignoreMissing(error);
+  }
+}
+
 /**
  * Subscriptions that could still bill this person. Deleting the account
  * removes our only link to them, so they have to be ended first.
  */
 async function billableSubscriptions({ stripe, subscription }) {
   const found = new Map();
-  const missingIsNone = (error) => {
-    if (error?.code !== 'resource_missing') throw error;
-  };
 
   if (subscription?.stripe_customer_id) {
     try {
@@ -49,7 +62,7 @@ async function billableSubscriptions({ stripe, subscription }) {
       });
       for (const sub of data) found.set(sub.id, sub);
     } catch (error) {
-      missingIsNone(error);
+      ignoreMissing(error);
     }
   }
   if (subscription?.stripe_subscription_id && !found.has(subscription.stripe_subscription_id)) {
@@ -57,7 +70,7 @@ async function billableSubscriptions({ stripe, subscription }) {
       const sub = await stripe.subscriptions.retrieve(subscription.stripe_subscription_id);
       found.set(sub.id, sub);
     } catch (error) {
-      missingIsNone(error);
+      ignoreMissing(error);
     }
   }
   return [...found.values()].filter((sub) => !ENDED.includes(sub.status));
@@ -151,9 +164,12 @@ export const ACTIONS = {
 
       const inStripe = subscription?.stripe_customer_id || subscription?.stripe_subscription_id;
       const stripe = inStripe ? getStripeClient() : null;
-      const live = stripe ? await billableSubscriptions({ stripe, subscription }) : [];
 
       return async () => {
+        // An open checkout could still be paid after the account is gone, so it
+        // is closed first, and subscriptions are looked up only after that.
+        if (stripe) await expireOpenCheckouts({ stripe, customer: subscription.stripe_customer_id });
+        const live = stripe ? await billableSubscriptions({ stripe, subscription }) : [];
         for (const sub of live) await stripe.subscriptions.cancel(sub.id);
         // Scenarios, plan history and the subscription row go with it (ON DELETE CASCADE).
         unwrap(await supabaseAdmin.auth.admin.deleteUser(user.id));

@@ -248,19 +248,27 @@ describe('refund', () => {
 describe('delete', () => {
   const body = { action: 'delete_user', confirmEmail: 'fed@example.gov' };
 
-  it('ends live subscriptions before deleting the account', async () => {
+  const noCheckouts = { sessions: { list: async () => ({ data: [] }) } };
+
+  it('closes open checkouts, then ends live subscriptions, then deletes the account', async () => {
     const supabase = fakeSupabase({
       users: [target()],
       tables: { subscriptions: [{ user_id: USER_ID, stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1' }] },
     });
     const stripe = {
+      checkout: {
+        sessions: {
+          list: async () => ({ data: [{ id: 'cs_1' }] }),
+          expire: async (id) => supabase.calls.push(['expire', id]),
+        },
+      },
       subscriptions: {
         list: async () => ({ data: [{ id: 'sub_1', status: 'past_due' }, { id: 'sub_0', status: 'canceled' }] }),
         cancel: vi.fn(async (id) => supabase.calls.push(['cancel', id])),
       },
     };
     await run(supabase, body, stripe);
-    expect(supabase.calls).toEqual([['cancel', 'sub_1'], ['deleteUser', USER_ID]]);
+    expect(supabase.calls).toEqual([['expire', 'cs_1'], ['cancel', 'sub_1'], ['deleteUser', USER_ID]]);
   });
 
   it('keeps the account when the subscription cannot be ended', async () => {
@@ -269,6 +277,7 @@ describe('delete', () => {
       tables: { subscriptions: [{ user_id: USER_ID, stripe_customer_id: 'cus_1' }] },
     });
     const stripe = {
+      checkout: noCheckouts,
       subscriptions: {
         list: async () => ({ data: [{ id: 'sub_1', status: 'active' }] }),
         cancel: async () => {
