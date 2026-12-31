@@ -24,6 +24,7 @@
  *   2024       BAL 24-301   3.750%
  *   2025       BAL 25-301   4.375%
  *   2026       BAL 26-301   4.250%
+ *   2027       BAL 27-301   4.500%
  *
  * The composite tables OPM attaches to each BAL are the rate for a whole
  * accrual year ending on a given interest-accrual date: the prior year's rate
@@ -102,6 +103,7 @@ const RATE_ROWS = [
   [2024, 0.0375, 'BAL 24-301'],
   [2025, 0.04375, 'BAL 25-301'],
   [2026, 0.0425, 'BAL 26-301'],
+  [2027, 0.045, 'BAL 27-301'],
 ];
 
 export const FERS_DEPOSIT_INTEREST_RATES = Object.freeze(

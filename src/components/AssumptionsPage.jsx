@@ -297,7 +297,7 @@ function assumedRows(scenario, timeline) {
     ['Share of a brokerage withdrawal treated as long-term gain', pct(DEFAULT_TAXABLE_GAINS_FRACTION * 100, 0)],
     ['Marketplace premium defaults (if FEHB is lost)', `Self ${money(DEFAULT_MARKETPLACE_ANNUAL_PREMIUM.self)}/yr, family ${money(DEFAULT_MARKETPLACE_ANNUAL_PREMIUM.family)}/yr (KFF 2025 benchmark)`],
     ['FEHB enrollee share defaults', `Self ${money(fehbDefaults.self)}, self plus one ${money(fehbDefaults.selfPlusOne)}, family ${money(fehbDefaults.family)} per year`],
-    ['Medicare Part B (2026)', `${money(num(params.medicare?.partBStandardMonthlyPremium) * 12)}/yr, IRMAA from the tax return two years earlier`],
+    [`Medicare Part B (${CURRENT_PARAMETER_YEAR})`, `${money(num(params.medicare?.partBStandardMonthlyPremium) * 12)}/yr, IRMAA from the tax return two years earlier`],
     ['Social Security trust-fund default', `${DEFAULT_TRUST_FUND_HAIRCUT.percent}% cut from ${DEFAULT_TRUST_FUND_HAIRCUT.startYear} when enabled (2025 Trustees Report)`],
     ['Social Security estimate when no statement is given', `${DEFAULT_PIA_REPLACEMENT_PERCENT}% of salary at full retirement age`],
     ['FERS COLA', 'Applied to the inflation assumption using the diet-COLA formula; none before 62 (special provision excepted)'],
@@ -462,7 +462,7 @@ export default function AssumptionsPage() {
         <p className="text-sm text-slate-600 dark:text-slate-300">
           All dollar figures, brackets, limits and premiums are the {CURRENT_PARAMETER_YEAR} figures. Years beyond{' '}
           {CURRENT_PARAMETER_YEAR} use them carried forward. FireFed does not anticipate legislation: the OBBBA changes
-          already in force for 2026 are included, and nothing proposed is. The annual update checklist in{' '}
+          already in force are included, and nothing proposed is. The annual update checklist in{' '}
           <code>docs/ANNUAL-UPDATE.md</code> governs how and when these figures are refreshed; every rule above carries
           the date it was last verified so you can judge its age.
         </p>

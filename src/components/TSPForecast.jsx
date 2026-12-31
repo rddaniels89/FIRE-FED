@@ -26,6 +26,7 @@ import {
   ANNUAL_CATCH_UP_LIMIT,
   ANNUAL_ELECTIVE_DEFERRAL_LIMIT,
   CATCH_UP_AGE,
+  LIMITS_TAX_YEAR,
 } from '../lib/calculations/contributionLimits';
 import ProjectionDisclaimer from './ProjectionDisclaimer';
 
@@ -973,7 +974,7 @@ function TSPForecast() {
                     Use my tax brackets
                   </button>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                    Fills both rates from the 2026 federal brackets: your marginal rate on today's salary, and the
+                    Fills both rates from the {LIMITS_TAX_YEAR} federal brackets: your marginal rate on today's salary, and the
                     marginal rate in the first full year of retirement from your lifetime timeline.
                   </p>
                 </div>

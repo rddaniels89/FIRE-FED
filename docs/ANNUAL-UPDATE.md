@@ -80,6 +80,25 @@ retired.
 
 ## Verification log
 
+### 2026-12-31: 2027 figures
+
+| Figure | Value in code | Source |
+|---|---|---|
+| Standard deduction, age-65 addition, brackets, capital gain ceilings | as coded | IRS Rev. Proc. 2026-35, https://www.irs.gov/pub/irs-drop/rp-26-35.pdf |
+| TSP limits | 25,500 / 8,500 / 11,750 | IRS IR-2026-136 (Notice 2026-66), https://content.govdelivery.com/accounts/USIRS/bulletins/4328e49 |
+| 415(c) limit and Roth catch-up wage threshold | 75,000 / 155,000 | https://taxnews.ey.com/news/2026-2458-irs-releases-qualified-retirement-plan-limitations-for-2027-401k-pretax-limit-increases-to-25500 |
+| Earnings test and wage base | 25,560 / 67,920; 192,300 | https://www.ssa.gov/news/en/cola/factsheets/2027.html |
+| Part B premium, deductible and IRMAA tiers | 209.40 / 292; as coded | CMS notice, https://public-inspection.federalregister.gov/2026-23601.pdf |
+| FERS refund and deposit interest | 4.5% | OPM BAL 27-301, https://www.opm.gov/retirement-center/publications-forms/benefits-administration-letters/2027/27-301.pdf |
+| FEHB default enrollee shares | 3,770 / 8,430 / 9,200 | the 2026 defaults raised by the 10.9% average, https://federalnewsnetwork.com/pay-benefits/2026/09/federal-health-insurance-enrollees-will-pay-10-9-more-on-average-toward-premiums-in-2027/ |
+
+Still on 2026 or earlier figures: GS pay tables (the 2027 tables were not
+final), military pay, VA compensation, TRICARE costs, the BRS lump-sum discount
+rate, and state tax presets.
+
+Saved scenarios need no migration for new TSP limits: `normalizeScenario` moves
+a stored limit that equals an earlier year's figure to the current one.
+
 ### 2026-09-07
 
 Every figure flagged as unverified when the 2026 parameters were first entered

@@ -3,6 +3,57 @@ import posthog from 'posthog-js';
 
 let telemetryInitialized = false;
 
+/** An address without its query string or fragment: origin and path only. */
+export function stripUrlDetails(value) {
+  return typeof value === 'string' ? value.replace(/[?#].*$/s, '') : value;
+}
+
+const LOOKS_LIKE_URL = /^[a-z][a-z\d+.-]*:\/\//i;
+
+/** Trims every address found in an event payload, however deeply it is nested. */
+function stripUrlsDeep(value) {
+  if (typeof value === 'string') return LOOKS_LIKE_URL.test(value) ? stripUrlDetails(value) : value;
+  if (Array.isArray(value)) return value.map(stripUrlsDeep);
+  if (value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, stripUrlsDeep(entry)]));
+  }
+  return value;
+}
+
+/**
+ * PostHog attaches the page address to every event it sends, including the
+ * automatic ones, so the trimming happens at the last step before sending
+ * rather than at each call site. Campaign tags survive: PostHog records utm_*
+ * as properties of their own.
+ */
+export function sanitizePostHogEvent(event) {
+  if (!event) return event;
+  const out = { ...event };
+  for (const key of ['properties', '$set', '$set_once']) {
+    if (out[key]) out[key] = stripUrlsDeep(out[key]);
+  }
+  return out;
+}
+
+/** Navigation breadcrumbs carry relative addresses, so they are trimmed by key. */
+export function sanitizeSentryBreadcrumb(breadcrumb) {
+  if (!breadcrumb?.data) return breadcrumb;
+  const data = { ...breadcrumb.data };
+  for (const key of ['url', 'from', 'to']) {
+    if (key in data) data[key] = stripUrlDetails(data[key]);
+  }
+  return { ...breadcrumb, data };
+}
+
+export function sanitizeSentryEvent(event) {
+  if (!event?.request) return event;
+  const { query_string: _query, ...request } = event.request;
+  const headers = request.headers?.Referer
+    ? { ...request.headers, Referer: stripUrlDetails(request.headers.Referer) }
+    : request.headers;
+  return { ...event, request: { ...request, url: stripUrlDetails(request.url), ...(headers ? { headers } : {}) } };
+}
+
 export function initTelemetry() {
   if (telemetryInitialized) return;
   telemetryInitialized = true;
@@ -12,6 +63,8 @@ export function initTelemetry() {
     Sentry.init({
       dsn: sentryDsn,
       environment: import.meta.env.MODE,
+      beforeSend: sanitizeSentryEvent,
+      beforeBreadcrumb: sanitizeSentryBreadcrumb,
     });
   }
 
@@ -21,6 +74,7 @@ export function initTelemetry() {
       api_host: import.meta.env.VITE_POSTHOG_HOST || 'https://app.posthog.com',
       capture_pageview: false,
       capture_pageleave: true,
+      before_send: sanitizePostHogEvent,
     });
   }
 }
@@ -83,11 +137,16 @@ export function trackEvent(eventName, properties = {}) {
  * Automatic pageviews are off because PostHog's default only fires on a full
  * page load, and this is a single-page app: every route change after the first
  * would be invisible. Routing calls this instead.
+ *
+ * Only the origin and path are reported.
  */
 export function trackPageView(path) {
   try {
     if (import.meta.env.VITE_POSTHOG_KEY) {
-      posthog.capture('$pageview', { $current_url: window.location.href, path });
+      posthog.capture('$pageview', {
+        $current_url: `${window.location.origin}${stripUrlDetails(path)}`,
+        path: stripUrlDetails(path),
+      });
     }
   } catch {
     // swallow
