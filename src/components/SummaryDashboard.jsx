@@ -29,6 +29,7 @@ import NumberStepper from './NumberStepper';
 import { FileDown, Lock, X } from 'lucide-react';
 import { createRetirementReportPdf } from '../lib/pdf/report';
 import { buildTimeline } from '../lib/projection/timeline';
+import { earlyRetirementFlags } from '../lib/projection/plan';
 import { findFireDate } from '../lib/projection/fireDate';
 import { oneYearDeltas } from '../lib/projection/deltas';
 import { runStressTests } from '../lib/analytics/stressTests';
@@ -135,6 +136,7 @@ function SummaryDashboard() {
           includeFutureService: true,
           unusedSickLeaveHours: fersScenario.unusedSickLeaveHours ?? 0,
           survivorElection: fersScenario.survivorElection,
+          ...earlyRetirementFlags(currentScenario, { retirementAge: fersScenario.retirementAge }),
         });
 
         setPensionData({
@@ -358,6 +360,7 @@ function SummaryDashboard() {
         mra: mraLocal,
         unusedSickLeaveHours: currentScenario?.fers?.unusedSickLeaveHours ?? 0,
         survivorElection: currentScenario?.fers?.survivorElection,
+        ...earlyRetirementFlags(currentScenario, { retirementAge: pensionStartAge }),
       });
 
       const ssLocal = currentScenario?.summary?.socialSecurity ?? {};

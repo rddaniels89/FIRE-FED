@@ -79,6 +79,28 @@ export function isSpecialProvisionType(employeeType) {
 }
 
 /**
+ * The early-retirement flags `calculateFersResults` takes, for callers that
+ * work from a scenario's figures without resolving a whole plan. The special
+ * provision flag is set only when its age-and-service test is met, as in
+ * `resolveRetirementPlan`, because it also selects the 1.7% computation.
+ */
+export function earlyRetirementFlags(scenario, { retirementAge } = {}) {
+  const profile = scenario?.profile ?? {};
+  const fers = scenario?.fers ?? {};
+  const covered = isSpecialProvisionType(profile.employeeType) || Boolean(fers.isSpecialProvision);
+  const coveredYears = serviceAtSeparation({
+    yearsOfService: fers.yearsOfService,
+    monthsOfService: fers.monthsOfService,
+    currentAge: fers.currentAge,
+    separationAge: retirementAge,
+  });
+  return {
+    isSpecialProvision: covered && evaluateSpecialProvisionEligibility({ age: retirementAge, coveredYears }).isEligible,
+    isVoluntaryEarlyRetirement: Boolean(profile.isVeraOffered),
+  };
+}
+
+/**
  * Service at separation, in years: today's service plus the years still to be
  * worked. Months are carried, so 29 years 6 months at 57 is not MRA+30.
  */
@@ -311,6 +333,7 @@ export function resolveRetirementPlan(scenario, options = {}) {
           survivorElection: fers.survivorElection,
           cpiIncrease: num(scenario.tsp?.inflationRate, 2.5) / 100,
           isSpecialProvision: Boolean(special?.isEligible),
+          isVoluntaryEarlyRetirement: path === RETIREMENT_PATHS.VERA,
           retirementEndAge: num(scenario.summary?.assumptions?.endAge, 95),
           multiplierAge: separationAge,
         })

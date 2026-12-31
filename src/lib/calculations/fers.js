@@ -1,5 +1,5 @@
 import { projectAnnuityWithCola } from './cola';
-import { calculateSpecialProvisionAnnuity } from './specialProvisions';
+import { calculateSpecialProvisionAnnuity, evaluateSpecialProvisionEligibility } from './specialProvisions';
 import { getAnnualParameters } from './annualParameters';
 
 export const DEFAULT_RETIREMENT_END_AGE = 85;
@@ -50,7 +50,7 @@ export function getFersContributionRate(hireCohort) {
  * contributor it almost never beats keeping the annuity.
  *
  * Interest: none for service under one year; the market rate set by Treasury
- * thereafter, compounded annually. 2025: 4.375%; 2026: 4.25% (OPM BAL 26-301).
+ * thereafter, compounded annually. 2025: 4.375%; 2026: 4.25%; 2027: 4.5% (OPM BAL 27-301).
  * The rate lives in annualParameters.js. Source: 5 U.S.C. 8422(i); OPM SF 3106.
  */
 export const FERS_REFUND_INTEREST_RATE_DEFAULT = getAnnualParameters().fers.refundInterestRate;
@@ -360,6 +360,9 @@ export function calculateFersResults({
   // numbers that cannot be compared.
   cpiIncrease = 0.025,
   isSpecialProvision = false,
+  // An early out (VERA) the caller has confirmed is offered. It pays the
+  // annuity without the age reduction at 50 with 20 years, or any age with 25.
+  isVoluntaryEarlyRetirement = false,
   // The 1.1% factor requires age 62 with 20 years *at separation*. A deferred
   // or postponed annuity that begins at 62 does not earn it, so the age the
   // multiplier keys off can differ from the age the annuity starts.
@@ -416,7 +419,20 @@ export function calculateFersResults({
     mra,
   });
 
-  const ageReductionPercent = eligibility.isEligibleImmediateMra10
+  // The age reduction belongs to the MRA+10 route alone (5 U.S.C. 8415(h)).
+  // Someone with, say, 25 years at 57 also meets the MRA+10 test, but if they
+  // qualify under the special provision or early-out rules they retire under
+  // those, unreduced. The thresholds are checked here so that a caller passing
+  // the flag for someone short of them does not waive a reduction that applies.
+  const hasUnreducedEarlyRoute =
+    (isSpecialProvision &&
+      evaluateSpecialProvisionEligibility({ age: retireAge, coveredYears: projectedYears }).isEligible) ||
+    (isVoluntaryEarlyRetirement &&
+      eligibility.meetsCivilianMinimum &&
+      ((retireAge >= 50 && eligibilityYears >= 20) || eligibilityYears >= 25));
+  const isMra10 = eligibility.isEligibleImmediateMra10 && !hasUnreducedEarlyRoute;
+
+  const ageReductionPercent = isMra10
     ? calculateMra10ReductionPercent({ annuityStartAge: retireAge, mra })
     : 0;
 
@@ -493,7 +509,7 @@ export function calculateFersResults({
       // Zero unless this is an MRA+10 retirement.
       percent: ageReductionPercent,
       annual: ageReduction,
-      isMra10: eligibility.isEligibleImmediateMra10,
+      isMra10,
     },
     cola: {
       rate: colaProjection.colaRate,
@@ -513,8 +529,11 @@ export function calculateFersResults({
       multiplier: specialProvisionAnnuity ? specialProvisionAnnuity.effectiveMultiplier : multiplier,
       lifetimePension,
       lifetimePensionReal: colaProjection.lifetimeReal,
-      isEligible: eligibility.isEligibleImmediate,
-      eligibilityMessage: eligibility.messages[0] ?? '',
+      isEligible: eligibility.isEligibleImmediate || hasUnreducedEarlyRoute,
+      eligibilityMessage:
+        hasUnreducedEarlyRoute && !eligibility.isEligibleImmediateUnreduced
+          ? `Eligible for immediate retirement under ${isSpecialProvision ? 'special provision' : 'early-out (VERA)'} rules (unreduced annuity)`
+          : eligibility.messages[0] ?? '',
       totalLifetimeEarnings,
     },
     leaveEarly: {
