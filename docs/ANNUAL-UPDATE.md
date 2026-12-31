@@ -92,9 +92,28 @@ retired.
 | FERS refund and deposit interest | 4.5% | OPM BAL 27-301, https://www.opm.gov/retirement-center/publications-forms/benefits-administration-letters/2027/27-301.pdf |
 | FEHB default enrollee shares | 3,770 / 8,430 / 9,200 | the 2026 defaults raised by the 10.9% average, https://federalnewsnetwork.com/pay-benefits/2026/09/federal-health-insurance-enrollees-will-pay-10-9-more-on-average-toward-premiums-in-2027/ |
 
-Still on 2026 or earlier figures: GS pay tables (the 2027 tables were not
-final), military pay, VA compensation, TRICARE costs, the BRS lump-sum discount
-rate, and state tax presets.
+| VA disability compensation and DIC, effective 2026-12-01 | as coded | https://www.va.gov/disability/compensation-rates/veteran-rates/ and the DIC survivor rates page |
+| TRICARE Retired Reserve | 707.59 / 1,697.70 a month | https://tricare.mil/trrcosts?p=1 |
+| CHCBP | 2,280 / 5,741 a quarter | https://tricare.mil/Costs/AllCosts/CHCBP |
+| TRICARE Reserve Select | 60.54 / 307.48 a month | https://www.moaa.org/27premiumrates |
+| TRICARE Prime and Select, retiree Group A | 396 / 792.96 and 193.92 / 388.92 a year | https://www.moaa.org/content/publications-and-media/news-articles/2026-news-articles/benefits/2027-tricare-costs-released/ |
+| State rates changed for 2027: CO, IN, MS, MT, NE, NC, NY | as coded | https://www.citetax.com/state/income-tax-changes-2027 and https://www.mappr.co/state-income-tax-rates/ |
+| State rates changed during 2026: AR, GA, OK, SC, UT, WV | as coded | https://www.mappr.co/state-income-tax-rates/; SC also https://dor.sc.gov/news/information-about-h-4216 |
+| Georgia retirement exclusion at 65+ | 70,000 | https://incometax.ai/ga/ga-2027.html |
+
+State figures for graduated states are effective rates for a $50,000-$150,000
+household, not the top rate. Two to recheck: Georgia (4.865% if the state
+certifies its revenue tests) and South Carolina (possible cut by 15 February).
+Colorado's new brackets are in force but are being challenged in court.
+
+Not published on 2026-12-31, so still on earlier figures: GS pay tables (no
+executive order), military basic pay (no defense authorization act or DFAS
+tables), and the BRS lump-sum discount rate. `MILITARY_RULES_VERSION` stays at
+2026.1 until the military pay table is added, because nothing that feeds a
+saved retired-pay calculation has changed.
+
+Saved scenarios keep a copy of the state preset. When a preset changes, add the
+outgoing figure to `SUPERSEDED_PRESET_FIGURES` so saved plans move with it.
 
 Saved scenarios need no migration for new TSP limits: `normalizeScenario` moves
 a stored limit that equals an earlier year's figure to the current one.
